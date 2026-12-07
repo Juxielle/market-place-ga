@@ -1,0 +1,28 @@
+<?php
+
+return [
+    ['immo-1', 'appartements', 'libreville', 'rental', 'Appartement lumineux avec balcon', 450000, 'Appartement meublé de trois pièces avec balcon, séjour traversant et cuisine équipée. Le tarif présenté correspond à un mois de location.', ['surface' => 84]],
+    ['voitures-1', 'voitures', 'akanda', 'sale', 'SUV compact blanc automatique', 10900000, 'SUV compact à boîte automatique, avec cinq places, climatisation et caméra de recul. Intérieur en tissu sombre.', ['kilometrage' => 62000]],
+    ['produits-1', 'electronique', 'owendo', 'sale', 'Appareil photo hybride avec objectif', 325000, 'Boîtier hybride compact et objectif polyvalent pour le portrait et la photographie de voyage. Batterie et chargeur inclus dans cet exemple.', []],
+    ['services-1', 'plomberie', 'libreville', 'service', 'Dépannage plomberie à domicile', 25000, 'Intervention pour fuite apparente, robinetterie ou remplacement de siphon. Tarif indicatif de déplacement et diagnostic.', []],
+    ['livraison-1', 'livraison-colis', 'akanda', 'service', 'Livraison de colis en utilitaire', 9500, 'Transport local de cartons et colis encombrants en utilitaire. Créneau à convenir selon le volume et le trajet.', []],
+    ['location-1', 'outillage', 'owendo', 'rental', 'Perceuse sans fil et accessoires', 8000, 'Perceuse-visseuse avec deux batteries, chargeur et coffret d’embouts. Prix indicatif par journée.', []],
+    ['immo-2', 'maisons', 'akanda', 'sale', 'Villa contemporaine avec piscine', 145000000, 'Villa entourée de végétation avec séjour ouvert sur une terrasse, trois chambres et une piscine. Exemple de présentation immobilière.', ['surface' => 210]],
+    ['voitures-2', 'voitures', 'owendo', 'sale', 'Pick-up double cabine bleu nuit', 12900000, 'Pick-up diesel double cabine, benne ouverte et transmission adaptée aux trajets mixtes. Exemple de véhicule d’occasion.', ['kilometrage' => 91000]],
+    ['produits-2', 'mobilier', 'libreville', 'sale', 'Table basse en bois', 45000, 'Table basse en bois massif aux angles arrondis. Le plateau offre un espace généreux pour un petit séjour.', []],
+    ['services-2', 'menuiserie', 'owendo', 'service', 'Conception de meubles sur mesure', 65000, 'Fabrication d’étagères et de meubles de rangement d’après des mesures fournies. Le montant illustre un projet simple.', []],
+    ['livraison-2', 'courses', 'libreville', 'service', 'Courses de proximité à domicile', 4500, 'Collecte de courses et livraison à domicile sur rendez-vous. Le montant illustré correspond au service de livraison.', []],
+    ['location-2', 'materiel-evenementiel', 'akanda', 'rental', 'Tente de réception et chaises', 95000, 'Tente de réception avec chaises assorties pour un événement en plein air. Prix indicatif par journée.', []],
+    ['immo-3', 'terrains', 'akanda', 'sale', 'Terrain arboré à bâtir', 22000000, 'Parcelle illustrative dans un environnement végétalisé. Les démarches foncières et l’accès devraient être vérifiés pour tout terrain réel.', ['surface' => 600]],
+    ['voitures-3', 'motos', 'libreville', 'sale', 'Moto urbaine 125 cm³', 785000, 'Moto légère pour les trajets urbains, avec selle biplace et démarrage électrique. Exemple de fiche de véhicule.', ['kilometrage' => 8400]],
+    ['produits-3', 'vetements', 'akanda', 'sale', 'Lot de chemises en lin', 28000, 'Duo de chemises en lin, une écrue et une bleu indigo, à coupe droite. Exemple de vente en lot.', []],
+    ['services-3', 'mecanique', 'libreville', 'service', 'Diagnostic automobile en atelier', 25000, 'Contrôle des voyants et des premiers symptômes, avec compte rendu des vérifications à envisager.', []],
+    ['livraison-3', 'livraison-colis', 'libreville', 'service', 'Course express pour petit colis', 3500, 'Enlèvement et remise de petits colis sur un trajet en ville. Le prix varie selon la distance dans ce scénario.', []],
+    ['location-3', 'outillage', 'owendo', 'rental', 'Nettoyeur haute pression', 15000, 'Nettoyeur avec lance et tuyau pour patio, cour ou véhicule. Montant de démonstration par journée.', []],
+    ['immo-4', 'locaux-commerciaux', 'libreville', 'rental', 'Bureau traversant prêt à aménager', 650000, 'Local professionnel lumineux avec espace ouvert modulable et grandes fenêtres. Montant mensuel fictif.', ['surface' => 96]],
+    ['voitures-4', 'camions', 'owendo', 'sale', 'Camion fourgon de distribution', 19500000, 'Camion fourgon destiné aux tournées de distribution. Configuration avec caisse fermée et cabine deux places.', ['kilometrage' => 118000]],
+    ['produits-4', 'electromenager', 'owendo', 'sale', 'Réfrigérateur inox compact', 145000, 'Réfrigérateur compact avec étagères réglables et porte rangement. Exemple pour un studio ou un petit bureau.', []],
+    ['services-4', 'nettoyage', 'akanda', 'service', 'Nettoyage résidentiel sur rendez-vous', 35000, 'Nettoyage des pièces, surfaces et sols. Le montant illustré correspond à une prestation dans un appartement.', []],
+    ['livraison-4', 'livraison-colis', 'owendo', 'service', 'Collecte de cartons pour boutiques', 18000, 'Collecte groupée de cartons et distribution sur un itinéraire convenu. Exemple de prestation pour professionnels.', []],
+    ['location-4', 'materiel-evenementiel', 'libreville', 'rental', 'Kit de sonorisation nomade', 45000, 'Paire d’enceintes amplifiées pour une petite réception, avec pieds et câbles. Tarif de démonstration par journée.', []],
+];

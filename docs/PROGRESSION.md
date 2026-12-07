@@ -1,0 +1,100 @@
+# Progression
+
+## Phase 0 — 7 décembre 2026
+
+**État** · Audit et conception documentés. Phase 1 à démarrer après le compte rendu de phase 0.
+
+- Dossier C:\laragon\www\market-place-ga vide à l’inspection initiale, y compris les fichiers cachés. Git 2.49.0 disponible mais aucun historique ni dépôt initialisé. Aucun fichier applicatif ni configuration de projet à préserver.
+- PHP CLI 8.3.16, Composer 2.8.9 et modules PDO MySQL, GD, intl et zip disponibles. Binaire Laravel global absent du PATH. PHP local compatible avec le minimum de Laravel 13, à actualiser avant exposition.
+- Le client MySQL Laragon 8.4.3 est présent hors PATH. Le ping TCP sur 127.0.0.1:3306 a échoué. Aucun schéma de recette vérifié.
+- Docker CLI 29.5.3 et Compose 5.1.4 répondent. La connexion au moteur via le pipe par défaut échoue et le profil Docker utilisateur est inaccessible dans cette session.
+- Node 22.16.0. Le lanceur npm échoue avec EPERM dans le profil utilisateur. L’appel direct à npm-cli.js sous Program Files donne npm 10.9.2.
+- Laravel 13, Livewire 4, Tailwind CSS 4 et MySQL 8.4 LTS retenus. Version PHP définitive à qualifier sur le forfait mutualisé. PHP 8.3 local valide le seuil d’exécution du framework.
+- Livrables : les dix documents de conception numérotés dans docs, ce journal et TODO à la racine.
+
+Vérifications exécutées : inventaire, état Git, versions et modules PHP, présence des binaires, accès MySQL et moteur Docker, et consultation des références officielles. Cette phase documentaire ne comprend ni migrations, ni tests Laravel, ni interface fonctionnelle. Les commandes applicatives seront validées en phase 1.
+
+## Reprise
+
+Initialiser Git et Laravel 13 en préservant les documents. Démarrer un MySQL de recette isolé avec Laragon ou Docker local facultatif. Configurer MySQL dans le squelette avant migrations, implémenter authentification, rôles et composants de base, puis valider migrations, CI, build et parcours web.
+
+## Mise à jour — hébergement mutualisé
+
+Architecture de production révisée pour cPanel ou équivalent. Matrice fournisseur, guide de package et installation, migrations privées par Cron sans SSH, tâches bornées, sauvegarde et restauration documentés. Exemple de configuration créé sans valeurs secrètes. Le paquet applicatif et la recette nécessitent le projet Laravel et un forfait cible.
+
+## Phase 1 — Fondations locales
+
+- Laravel 13.45, Livewire 4.4 et Vite/Tailwind installés et verrouillés. Git initialisé. CI GitHub définie avec MySQL 8.4, sans exécution distante observée.
+- Inscription, connexion, vérification et récupération par e-mail, révocation des sessions Livewire, rôles et accès au back-office. La commande marketplace:grant-admin exige un compte vérifié.
+- Migrations comptes, sessions, cache, files et RBAC exécutées sur MySQL 8.4.3 vierge, puis annulées et rejouées.
+- Recette locale : sept tests réussis, 43 assertions, Pint et compilation Vite réussis. Accueil, connexion, inscription, récupération et assets testés par HTTP. Formulaire vérifié dans Chrome en viewport 390 × 844.
+- Commandes de démarrage dans README.md. Accès aux registres via terminal approuvé. Instance MySQL de recette isolée des bases Laragon.
+- Restent à réaliser : parcours téléphone et OTP, SMTP réel, qualification et recette cPanel du forfait cible. Suite produit : catalogue, localisations, annonces, photos et fiches publiques.
+
+## Phase 2 — Catalogue public et publication propriétaire
+
+- Accueil, annonces récentes, catalogue paginé, pages catégories et sous-catégories, fiches publiques et espace Mes annonces. Rédaction, publication, modification et archivage par le propriétaire vérifié.
+- Référentiel initial de six catégories, vingt et une sous-catégories, attributs immobiliers et automobiles, et trois communes. Le seeder fictif, réservé au développement, ajoute un quartier de démonstration et une annonce identifiable.
+- Les nouvelles migrations sont 2026_12_07_000002_create_catalog_taxonomy et 2026_12_07_000003_create_listings. Le catalogue utilise des références publiques ULID. Les annonces actives expirent par défaut après 30 jours. Le tarif affiché est en FCFA.
+- Photos multiples validées et stockées côté privé avec dérivés WebP. L’accès public utilise les règles de visibilité de l’annonce.
+- Migrations exécutées sur MySQL 8.4.3 vierge, retirées et rejouées. Suite finale 10 tests réussis, 94 assertions; compilation Vite et Pint vérifiés. Accueil, catégorie et fiche fictive vérifiés dans Chrome à 390 × 844.
+- Une première recette a réinitialisé la base fictive à cause de la variable DB_DATABASE héritée. Elle a été restaurée. La suite bloque désormais les bases autres que marketplace_ga_test; le refus sur la base fictive et la conservation de l’annonce ont été vérifiés.
+- Démarrage dans README.md avec migration, seeder de référence et serveur local. Le forfait cPanel, SMTP réel et le parcours téléphone restent à qualifier. Suite produit : recherche MySQL, filtres, favoris, WhatsApp et messagerie; édition des référentiels via le back-office à la phase administration.
+
+## Phase 3 — Recherche et contacts
+
+- Formulaire de recherche sur l’accueil et catalogue avec filtres, tri et pagination. MySQL FULLTEXT assure la pertinence; les recherches courtes utilisent une correspondance littérale sur le titre. Le site et l’API partagent le service de recherche et la portée de visibilité.
+- API v1 en lecture publique pour annonces, catégories et localisations. Favoris uniques par compte. Contact WhatsApp configurable et révocable par le propriétaire. Le numéro est chiffré et transmis uniquement à la redirection consentie vers WhatsApp. Comptage par annonce sans identifiant visiteur.
+- Conversations privées liées à une annonce, messages texte, notifications internes, historique paginé, lecture, blocage/déblocage et signalements. Livewire actualise la première page visible toutes les 15 secondes. Le traitement administratif des signalements sera ajouté avec la modération.
+- Fichiers structurants : routes/api.php, routes/web.php, app/Services/ListingSearch.php, app/Services/ConversationService.php, app/Livewire/ConversationHistory.php, contrôleurs, vues et tests Feature ContactTest et SearchTest.
+- Migrations 000004_add_listing_search_indexes, 000005_create_listing_contacts et 000006_create_messaging_tables. Base MySQL 8.4.3 vierge migrée; les trois nouvelles migrations ont été annulées puis rejouées.
+- Validation locale : 14 tests et 193 assertions réussis, compilation Vite et Pint réussis. Filtres rendus dans Chrome à 390 × 844 avec l’annonce fictive attendue. L’API HTTP renvoie le même résultat. Actualisation Livewire, lecture, notifications, signalements et blocage testés. La recette WhatsApp vérifie la redirection avec un numéro fictif sans envoyer de message externe.
+- Démarrage : après configuration locale, npm ci, npm run build, php artisan migrate, php artisan db:seed puis php artisan serve. Les lignes directrices cPanel restent dans le guide de déploiement.
+- Suite : collecte terrain et Internet, autorisations par périmètre, imports CSV/XLSX, doublons, revendication et rappels.
+
+## Correctif du démarrage Laragon
+
+Le domaine local market-place-ga.test utilise la base marketplace_ga et un compte MySQL dédié avec caching_sha2_password. L’identifiant MySQL vide provoquait l’erreur 500 dès l’ouverture de la session Laravel. Les neuf migrations et le seeder de référence ont été appliqués à cette base. Une expression Blade incomplète a aussi été corrigée sur le formulaire de compte et couverte par un test ciblé. Accueil, catalogue, connexion, inscription, récupération et API catégories ont répondu HTTP 200 sur Laragon.
+
+## Refonte de la vitrine et catalogue de démonstration
+
+Accueil illustré, navigation simplifiée, fiches avec visuel principal, cartes et filtres du catalogue redessinés. Le seeder DemoCatalogSeeder charge 24 annonces fictives réparties dans six catégories à Libreville, Akanda et Owendo, avec badge Exemple, prix illustratifs et photos générées. Il s’exécute dans les environnements local et testing et peut être relancé. Sur Laragon, deux exécutions successives ont produit 24 références uniques et les 24 miniatures WebP ont répondu en HTTP 200. La page d’accueil, les catégories, une fiche, le catalogue et la connexion ont été vérifiés. Compilation Vite validée.
+
+Visuels créés avec l’outil imagegen intégré. Le bandeau et les icônes photo de catégories sont dans public/images/marketplace. Les 24 sources WebP sont dans database/seeders/assets/demo-listings et sont importées dans le stockage privé Laravel à l’exécution du seeder.
+
+### Prompts des visuels
+
+```text
+Bandeau — Create one premium photorealistic editorial banner for a Gabon local marketplace site. Landscape wide 3:2. A modern tropical waterfront neighborhood inspired by Libreville, Gabon, warm late afternoon, modern cream villas at right framed by lush tall palms, bay water and soft horizon beyond, warm sun and muted deep greens, elegant real travel and architecture photography. Center-right visual focus. Natural atmosphere. No writing, no lettering, no visible business sign, no watermark.
+immo — Create a single landscape 2 by 2 photo contact sheet for a premium marketplace in Gabon. Four edge-to-edge independent editorial photographs in four exact equal rectangular quadrants. Absolutely no gutter, border, divider, overlap, text or watermark. The central horizontal and vertical boundaries are mathematically centered; the photographs will be extracted individually. Top left: sunlit furnished city apartment with ivory sofa and balcony. Top right: modern white tropical villa exterior with pool and palms. Bottom left: open green building plot framed by palms in Akanda. Bottom right: bright contemporary empty commercial office interior. Natural color, soft compelling daylight, polished realistic commercial photography, unbranded, crisp composition with subject comfortably centered in each quadrant, no typography.
+voitures — Create a single landscape 2 by 2 photo contact sheet for a premium marketplace in Gabon. Four edge-to-edge independent editorial photographs in four exact equal rectangular quadrants. Absolutely no gutter, border, divider, overlap, text or watermark. The central horizontal and vertical boundaries are mathematically centered; the photographs will be extracted individually. Top left: white compact SUV parked by tropical architecture. Top right: dark blue double-cab pickup parked on a quiet paved road. Bottom left: black and silver city motorcycle side view at a modern building. Bottom right: white medium cargo truck parked on a clean warehouse apron. Natural color, soft compelling daylight, polished realistic commercial photography, unbranded, crisp composition with subject comfortably centered in each quadrant, no typography.
+produits — Create a single landscape 2 by 2 photo contact sheet for a premium marketplace in Gabon. Four edge-to-edge independent editorial photographs in four exact equal rectangular quadrants. Absolutely no gutter, border, divider, overlap, text or watermark. The central horizontal and vertical boundaries are mathematically centered; the photographs will be extracted individually. Top left: dark mirrorless camera and lens on warm studio tabletop. Top right: low solid wood coffee table in a linen living room. Bottom left: folded cream and indigo linen shirts on a wood display. Bottom right: compact stainless refrigerator in a warm modern kitchen. Natural color, soft compelling daylight, polished realistic commercial photography, unbranded, crisp composition with subject comfortably centered in each quadrant, no typography.
+services — Create a single landscape 2 by 2 photo contact sheet for a premium marketplace in Gabon. Four edge-to-edge independent editorial photographs in four exact equal rectangular quadrants. Absolutely no gutter, border, divider, overlap, text or watermark. The central horizontal and vertical boundaries are mathematically centered; the photographs will be extracted individually. Top left: Black Gabonese plumber working under a contemporary kitchen sink. Top right: Black Gabonese woodworker sanding a custom wood cabinet in a light workshop. Bottom left: Black Gabonese technician examining a compact car engine in a neat workshop. Bottom right: Black Gabonese cleaning professional wiping a light modern kitchen counter. Natural color, soft compelling daylight, polished realistic commercial photography, unbranded, crisp composition with subject comfortably centered in each quadrant, no typography.
+livraison — Create a single landscape 2 by 2 photo contact sheet for a premium marketplace in Gabon. Four edge-to-edge independent editorial photographs in four exact equal rectangular quadrants. Absolutely no gutter, border, divider, overlap, text or watermark. The central horizontal and vertical boundaries are mathematically centered; the photographs will be extracted individually. Top left: small white parcel delivery van outside a modern tropical apartment building. Top right: kraft shopping bags filled with fresh produce on a sunny doorstep. Bottom left: Black Gabonese bicycle courier holding a small paper parcel near a tropical gate. Bottom right: courier loading neatly stacked blank cardboard boxes into a white delivery van. Natural color, soft compelling daylight, polished realistic commercial photography, unbranded, crisp composition with subject comfortably centered in each quadrant, no typography.
+location — Create a single landscape 2 by 2 photo contact sheet for a premium marketplace in Gabon. Four edge-to-edge independent editorial photographs in four exact equal rectangular quadrants. Absolutely no gutter, border, divider, overlap, text or watermark. The central horizontal and vertical boundaries are mathematically centered; the photographs will be extracted individually. Top left: portable cordless drill and batteries on a workshop bench. Top right: elegant outdoor event canopy with rows of chairs in a tropical garden. Bottom left: compact yellow pressure washer with coiled hose on terrace. Bottom right: pair of portable PA speakers at an outdoor event setup. Natural color, soft compelling daylight, polished realistic commercial photography, unbranded, crisp composition with subject comfortably centered in each quadrant, no typography.
+```
+
+## Phase 4 — Collecte et revendication
+
+- Saisie terrain ou Internet par un compte collecteur. L’annonce reste en attente et le collecteur reste distinct du propriétaire. Le nom du propriétaire, ses coordonnées et les références des preuves sont chiffrés.
+- Un administrateur distinct valide le texte et les médias avant publication. Le retrait conserve les références d’autorisation. La revendication transfère l’annonce après contrôle administratif manuel de l’identité ou du contact d’origine.
+- Import CSV/XLSX avec OpenSpout 4.29.0, prévisualisation, rapport par ligne et détection des doublons. Les lignes valides confirmées restent en attente de contrôle.
+- Tableau de bord par jour, source, catégorie et collecteur, taux d’autorisation et échéances. La disponibilité se reconfirme dans le back-office. L’échéance masque automatiquement l’annonce publique.
+- Limites de ce lot : preuves conservées par référence, rappels affichés dans le tableau de bord, et dédoublonnage centré sur les imports. Ajouter notifications planifiées, suivi historique des doublons et états de vente/location si nécessaires à la recette complète.
+
+## Phase 5 — Premier lot vendeur, professionnels et modération
+
+- Mes annonces affiche favoris, clics WhatsApp et conversations par annonce. Les vitrines publiques affichent la description, la zone d’intervention, un e-mail facultatif et les annonces actives. Le personnel vérifie ou révoque le badge avec décision auditée.
+- Le personnel traite les signalements de messages. Un signalement retenu masque le message pour les participants, en préservant son contenu pour la modération et la trace de décision.
+- Nouveaux parcours dans `app/Http/Controllers`, `resources/views/collection`, `resources/views/moderation`, `resources/views/professionals` et `routes/web.php`. Migrations 000007 à 000010, dépendance verrouillée et rôles CLI dans `routes/console.php`.
+- Vérification sur la base MySQL isolée `marketplace_ga_test` : 20 tests, 313 assertions. Pint et Vite réussis. Les quatre migrations sont appliquées sur Laragon. Accueil, annuaire professionnel et API des annonces répondent en HTTP 200. Les 24 annonces de démonstration sont présentes.
+- Commandes de lancement et attribution des rôles dans README. Suite : logos, référentiels administrables, signalements d’annonces et d’utilisateurs, suspensions et recours. Puis phase 6 : promotions, abonnements, publicités et paiements sandbox.
+
+## Phases 5 et 6 — Administration et monétisation
+
+- Phase 5 complétée sur Laragon. `AdministrationController`, `ReferenceAdminController` et `ContentModerationController` ajoutent le tableau de bord, les rôles opérationnels, le contrôle des annonces et médias, les catégories, attributs, communes et quartiers, les signalements de comptes et annonces, les suspensions, les recours indépendants et le journal d’audit. Les vitrines acceptent un logo réencodé en WebP.
+- Phase 6 livrée en sandbox. `PaymentService`, ses adaptateurs et les contrôleurs de paiement et de monétisation gèrent des offres éditables, les promotions avec placement sponsorisé, les abonnements professionnels, les publicités programmées et leurs compteurs. Les confirmations signées et idempotentes déclenchent l’avantage. Les remboursements et les écarts sont visibles dans le journal. La tâche de rapprochement local est planifiée toutes les quinze minutes.
+- Migrations `000011_complete_administration` et `000012_create_monetization` appliquées sur Laragon, annulées puis rejouées sur la base MySQL isolée. Une seconde exécution du seeder a conservé sept offres. Les 24 annonces de démonstration sont présentes et les pages publiques vérifiées répondent en HTTP 200.
+- Recette finale locale : PHPUnit 27 tests et 426 assertions, Pint et compilation Vite réussis. Couverture ajoutée dans `AdministrationTest` et `MonetizationTest`. Le rapprochement local a fonctionné et le planning apparaît dans `php artisan schedule:list`.
+- Commandes : `php artisan migrate`, `php artisan db:seed --class=OfferSeeder`, `npm run build`, `php artisan marketplace:reconcile-payments`. Voir le README pour l’accès par rôle.
+- Limites : contrôle d’identité manuel, quotas annoncés configurables, rapprochement limité au journal local et aucun règlement réel en sandbox. Les intégrations Airtel Money et Moov Money Gabon attendent les accès et la documentation officiels. La suite produit est la phase 7.

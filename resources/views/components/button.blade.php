@@ -1,0 +1,1 @@
+<button {{ $attributes->class('rounded-lg bg-emerald-900 px-4 py-3 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-900') }}>{{ $slot }}</button>

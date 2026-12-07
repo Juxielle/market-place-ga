@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Instrument Sans', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --color-market-paper: #f8f7f2;
+    --color-market-ink: #172824;
+    --color-market-green: #133c31;
+    --color-market-forest: #0d2e25;
+    --color-market-gold: #f3dca6;
+}
