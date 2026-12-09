@@ -20,7 +20,7 @@
                 @endunless
             </li>
         @empty
-            <li class="rounded-xl border border-stone-200 bg-white p-4">Vous n’avez pas encore d’annonce.</li>
+            <li><x-empty-state title="Vous n’avez pas encore d’annonce" description="Créez une annonce pour l’enregistrer en brouillon ou la publier dans le catalogue." :href="route('owner.listings.create')" action="Créer une annonce" /></li>
         @endforelse
     </ul>
     <div class="mt-6">{{ $listings->links() }}</div>

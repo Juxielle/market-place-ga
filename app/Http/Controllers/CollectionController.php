@@ -27,6 +27,10 @@ class CollectionController extends Controller
         $expired = (clone $published)->whereHas('listing', fn ($query) => $query->where('expires_at', '<=', now()))->count();
 
         return view('collection.index', [
+            'duplicateBatches' => DB::table('collection_import_duplicates')->join('users', 'users.id', '=', 'collector_id')
+                ->when(! $reviews, fn ($query) => $query->where('collector_id', $request->user()->id))
+                ->orderByDesc('collection_import_duplicates.id')->limit(20)
+                ->get(['lines', 'users.name as collector', 'collection_import_duplicates.created_at']),
             'reviews' => $reviews,
             'records' => (clone $records)->with('listing')->latest('id')->paginate(20),
             'total' => $total,
@@ -86,7 +90,7 @@ class CollectionController extends Controller
             'agreed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'channel' => ['required', Rule::in(['field', 'call', 'whatsapp', 'email', 'other'])],
             'text_allowed' => ['accepted'],
-            'images_allowed' => [$record->listing->images()->exists() ? 'required' : 'nullable', 'accepted'],
+            'images_allowed' => [$record->listing->images()->exists() ? 'required' : 'sometimes', 'accepted'],
         ]);
 
         DB::transaction(function () use ($request, $record, $data) {
@@ -117,6 +121,7 @@ class CollectionController extends Controller
             abort_unless($record->status === 'published' && $record->authorization()->exists(), 409);
             $listing = Listing::lockForUpdate()->findOrFail($record->listing_id);
             abort_unless($listing->status === 'published' && $listing->owner_id === null, 409);
+            $record->forceFill(['availability_reminded_at' => null])->save();
             $listing->forceFill([
                 'last_verified_at' => now(),
                 'expires_at' => now()->addDays(config('marketplace.listing_lifetime_days')),
@@ -126,11 +131,29 @@ class CollectionController extends Controller
         return back()->with('status', 'Disponibilité reconfirmée.');
     }
 
+    public function close(Request $request, CollectionRecord $record)
+    {
+        $data = $request->validate(['outcome' => ['required', Rule::in(['sold', 'rented'])]]);
+        DB::transaction(function () use ($record, $data) {
+            $record = CollectionRecord::lockForUpdate()->findOrFail($record->id);
+            abort_unless($record->status === 'published', 409);
+            $listing = Listing::lockForUpdate()->findOrFail($record->listing_id);
+            abort_unless($listing->owner_id === null && $listing->status === 'published', 409);
+            abort_unless((['sale' => 'sold', 'rental' => 'rented'][$listing->transaction_type] ?? null) === $data['outcome'], 422);
+            $record->forceFill(['status' => $data['outcome']])->save();
+            $listing->forceFill(['status' => 'archived'])->save();
+            $record->claims()->where('status', 'pending')->update(['status' => 'superseded']);
+        });
+
+        return back()->with('status', 'Annonce clôturée.');
+    }
+
     public function withdraw(CollectionRecord $record)
     {
         DB::transaction(function () use ($record) {
             $record = CollectionRecord::lockForUpdate()->findOrFail($record->id);
             $listing = Listing::lockForUpdate()->findOrFail($record->listing_id);
+            abort_if(in_array($record->status, ['sold', 'rented'], true), 409);
             $record->forceFill(['status' => 'withdrawn'])->save();
             $listing->forceFill(['status' => 'archived'])->save();
         });

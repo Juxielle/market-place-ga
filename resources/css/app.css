@@ -13,3 +13,47 @@
     --color-market-forest: #0d2e25;
     --color-market-gold: #f3dca6;
 }
+
+@layer components {
+    .workspace-hero {
+        @apply rounded-3xl bg-market-green p-6 text-white sm:p-9;
+    }
+
+    .workspace-hero h1 {
+        @apply text-3xl font-bold tracking-tight sm:text-4xl;
+    }
+
+    .market-nav-link {
+        @apply rounded-sm text-stone-700 hover:text-market-green hover:underline;
+    }
+
+    .market-nav-link[aria-current='page'] {
+        @apply text-market-green underline underline-offset-4;
+    }
+
+    .market-action {
+        @apply inline-flex min-h-10 items-center justify-center rounded-xl bg-market-green px-4 py-2 text-sm font-semibold text-white hover:bg-market-forest;
+    }
+
+    .market-action-light {
+        @apply bg-market-gold text-market-ink hover:bg-white;
+    }
+}
+
+@layer base {
+    :where(a, button, input, select, textarea, summary):focus-visible {
+        outline: 2px solid #8a650f;
+        outline-offset: 3px;
+    }
+
+    :where(input, select, textarea) {
+        max-width: 100%;
+    }
+
+    :where(select, textarea) {
+        border: 1px solid #a8a29e;
+        border-radius: 0.5rem;
+        background-color: white;
+        padding: 0.5rem 0.75rem;
+    }
+}

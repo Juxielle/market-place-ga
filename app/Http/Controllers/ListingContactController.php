@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveContactRequest;
 use App\Models\Listing;
 use App\Models\ListingContact;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -47,7 +48,7 @@ class ListingContactController extends Controller
         return back()->with('status', 'Contact WhatsApp désactivé.');
     }
 
-    public function redirect(Listing $listing)
+    public function redirect(Request $request, Listing $listing)
     {
         $destination = DB::transaction(function () use ($listing) {
             $public = Listing::visible()->lockForUpdate()->findOrFail($listing->id);
@@ -61,9 +62,15 @@ class ListingContactController extends Controller
             );
         });
 
-        return redirect()->away($destination, 303, [
-            'Cache-Control' => 'private, no-store',
-            'Referrer-Policy' => 'no-referrer',
-        ]);
+        $headers = ['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer'];
+        if (in_array('text/html', $request->getAcceptableContentTypes(), true)) {
+            return response()->view('components.external-link', [
+                'title' => 'Ouvrir WhatsApp',
+                'destination' => $destination,
+                'back' => route('catalog.show', $listing->reference),
+            ], headers: $headers);
+        }
+
+        return redirect()->away($destination, 303, $headers);
     }
 }

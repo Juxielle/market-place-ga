@@ -1,4 +1,6 @@
-<x-layout :title="$profile->name">
+<x-layout :title="$profile->name" :canonical="route('professionals.show', $profile->reference)"
+    :description="\Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish($profile->description ?? ''), 155)"
+    :social-image="$profile->logo_path ? route('professionals.logo', $profile->reference) : null" :noindex="request()->has('page')">
     <a class="underline" href="{{ route('professionals.index') }}">Professionnels</a>
     @if ($profile->logo_path)
         <img class="mt-4 h-24 w-24 rounded-lg object-contain" src="{{ route('professionals.logo', $profile->reference) }}" alt="Logo de {{ $profile->name }}">

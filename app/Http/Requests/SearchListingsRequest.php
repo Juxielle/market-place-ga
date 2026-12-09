@@ -25,7 +25,7 @@ class SearchListingsRequest extends FormRequest
             'max_price' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
             'currency' => ['nullable', Rule::in([config('marketplace.currency')])],
             'sort' => ['nullable', Rule::in(['recent', 'price_asc', 'price_desc', 'relevance'])],
-            'attributes' => ['nullable', 'array', 'max:10'],
+            'attributes' => ['nullable', 'array', 'max:50'],
             'attributes.*' => ['nullable', 'string', 'max:200'],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];

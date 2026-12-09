@@ -7,6 +7,7 @@ use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\CollectionImportController;
 use App\Http\Controllers\ContentModerationController;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ListingClaimController;
 use App\Http\Controllers\ListingContactController;
@@ -17,6 +18,11 @@ use App\Http\Controllers\ProfessionalProfileController;
 use App\Http\Controllers\ReferenceAdminController;
 use App\Http\Controllers\ReportModerationController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/robots.txt', [DiscoveryController::class, 'robots'])->name('discovery.robots');
+Route::get('/sitemap.xml', [DiscoveryController::class, 'sitemap'])->name('discovery.sitemap');
+Route::get('/sitemap/{kind}/{page}.xml', [DiscoveryController::class, 'sitemap'])
+    ->whereIn('kind', ['pages', 'categories', 'annonces', 'professionnels'])->where('page', '[1-9][0-9]{0,7}')->name('discovery.sitemap.page');
 
 Route::get('/', [CatalogController::class, 'home'])->name('home');
 Route::get('/professionnels', [ProfessionalProfileController::class, 'index'])->name('professionals.index');
@@ -92,6 +98,11 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
 Route::middleware(['auth', 'auth.session', 'verified', 'can:access-collection'])
     ->prefix('administration/collecte')->name('collection.')->group(function () {
+        Route::get('/robots.txt', [DiscoveryController::class, 'robots'])->name('discovery.robots');
+        Route::get('/sitemap.xml', [DiscoveryController::class, 'sitemap'])->name('discovery.sitemap');
+        Route::get('/sitemap/{kind}/{page}.xml', [DiscoveryController::class, 'sitemap'])
+            ->whereIn('kind', ['pages', 'categories', 'annonces', 'professionnels'])->where('page', '[1-9][0-9]{0,7}')->name('discovery.sitemap.page');
+
         Route::get('/', [CollectionController::class, 'index'])->name('index');
         Route::middleware('can:submit-collection')->group(function () {
             Route::get('/nouvelle', [CollectionController::class, 'create'])->name('create');
@@ -104,6 +115,7 @@ Route::middleware(['auth', 'auth.session', 'verified', 'can:access-collection'])
             Route::get('/{record}', [CollectionController::class, 'show'])->name('show');
             Route::get('/{record}/photos/{image}', [CollectionController::class, 'photo'])->whereUlid('image')->name('photo');
             Route::post('/{record}/publier', [CollectionController::class, 'publish'])->name('publish');
+            Route::post('/{record}/cloturer', [CollectionController::class, 'close'])->middleware('throttle:15,1')->name('close');
             Route::post('/{record}/disponibilite', [CollectionController::class, 'confirmAvailability'])->name('availability');
             Route::post('/{record}/revendications/{claim}', [ListingClaimController::class, 'decide'])->scopeBindings()->name('claim.decide');
             Route::post('/{record}/retirer', [CollectionController::class, 'withdraw'])->name('withdraw');
@@ -111,6 +123,11 @@ Route::middleware(['auth', 'auth.session', 'verified', 'can:access-collection'])
     });
 
 Route::middleware(['auth', 'auth.session', 'verified'])->prefix('mon-compte/annonces')->name('owner.listings.')->group(function () {
+    Route::get('/robots.txt', [DiscoveryController::class, 'robots'])->name('discovery.robots');
+    Route::get('/sitemap.xml', [DiscoveryController::class, 'sitemap'])->name('discovery.sitemap');
+    Route::get('/sitemap/{kind}/{page}.xml', [DiscoveryController::class, 'sitemap'])
+        ->whereIn('kind', ['pages', 'categories', 'annonces', 'professionnels'])->where('page', '[1-9][0-9]{0,7}')->name('discovery.sitemap.page');
+
     Route::get('/', [OwnerListingController::class, 'index'])->name('index');
     Route::get('/nouvelle', [OwnerListingController::class, 'create'])->name('create');
     Route::post('/', [OwnerListingController::class, 'store'])->middleware('throttle:12,1')->name('store');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ResponseSecurity;
 use App\Http\Middleware\RestrictSuspendedAccount;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(ResponseSecurity::class);
         $middleware->web(append: [RestrictSuspendedAccount::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -2,6 +2,7 @@
 
 return [
     'country' => 'GA',
+    'indexable' => (bool) env('MARKETPLACE_INDEXABLE', false),
     'currency' => 'XAF',
     'timezone' => 'Africa/Libreville',
     'listing_lifetime_days' => 30,

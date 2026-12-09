@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout :canonical="route('home')" description="Explorez les annonces de vente, de location et de services au Gabon.">
     <section class="relative isolate overflow-hidden rounded-3xl bg-market-green text-white lg:grid lg:grid-cols-2">
         <div class="relative z-10 px-6 py-8 sm:px-11 sm:py-12 lg:px-12 lg:py-12">
             <p class="mb-4 text-xs font-bold tracking-widest text-market-gold uppercase">Libreville · Akanda · Owendo</p>

@@ -1,5 +1,9 @@
 @php($heading = $category?->name ?? 'Toutes les annonces')
-<x-layout :title="$heading">
+@php($pageQuery = $listings->currentPage() > 1 ? ['page' => $listings->currentPage()] : [])
+<x-layout :title="$heading"
+    :canonical="$category ? route('catalog.category', ['category' => $category->slug] + $pageQuery) : route('catalog.index', $pageQuery)"
+    :noindex="count(request()->except('page')) > 0 || ($listings->currentPage() > 1 && $listings->isEmpty())"
+    :description="'Consultez les annonces au Gabon. '.$heading.'.'">
     <nav aria-label="Fil d’Ariane" class="mb-4 flex flex-wrap gap-2 text-sm text-stone-600">
         <a class="underline underline-offset-2" href="{{ route('home') }}">Accueil</a>
         @if ($category)

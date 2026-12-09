@@ -9,6 +9,17 @@
             <div class="rounded-lg bg-stone-100 p-3"><dt class="text-sm">{{ $label }}</dt><dd class="text-xl font-semibold">{{ $value }}</dd></div>
         @endforeach
     </dl>
+    @if ($duplicateBatches->isNotEmpty())
+        <details class="mb-5 rounded-xl border border-stone-200 bg-white p-4">
+            <summary class="cursor-pointer font-semibold">Historique récent des doublons à l’import</summary>
+            <ul class="mt-3 space-y-2 text-sm">
+                @foreach ($duplicateBatches as $batch)
+                    <li>{{ \Illuminate\Support\Carbon::parse($batch->created_at)->timezone(config('marketplace.timezone'))->format('d/m/Y H:i') }}
+                        · {{ $batch->collector }} · Lignes {{ implode(', ', json_decode($batch->lines, true, flags: JSON_THROW_ON_ERROR)) }}</li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
     @if ($breakdown->isNotEmpty())
         <details class="mb-5 rounded-lg border border-stone-200 p-3">
             <summary class="cursor-pointer font-semibold">Collectes par jour, source, catégorie et collecteur</summary>
@@ -40,7 +51,12 @@
                         default => 'Publiée',
                     },
                     'withdrawn' => 'Retirée',
+                    'sold' => 'Vendue',
+                    'rented' => 'Louée',
                 } }}</p>
+                @if ($record->availability_reminded_at && $record->listing->owner_id === null && $record->needsAvailabilityCheck())
+                    <p class="mt-1 text-sm font-semibold text-market-green">Rappel de disponibilité envoyé au collecteur.</p>
+                @endif
             </li>
         @empty
             <li class="py-3">Aucune annonce collectée.</li>

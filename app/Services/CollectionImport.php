@@ -38,6 +38,7 @@ class CollectionImport
 
         $valid = [];
         $errors = [];
+        $duplicates = [];
         $seen = [];
         $header = null;
         $line = 0;
@@ -82,6 +83,7 @@ class CollectionImport
                     $data = $validator->validated();
                     $fingerprint = $this->fingerprint($data);
                     if (isset($seen[$fingerprint]) || $this->alreadyExists($data)) {
+                        $duplicates[] = $line;
                         $errors[$line] = ['Doublon détecté pour ce titre, cette sous-catégorie et cette localisation.'];
 
                         continue;
@@ -103,7 +105,7 @@ class CollectionImport
             $this->fail('Le fichier doit contenir un en-tête et au moins une ligne.');
         }
 
-        return ['valid' => $valid, 'errors' => $errors];
+        return ['valid' => $valid, 'errors' => $errors, 'duplicates' => $duplicates];
     }
 
     public function validator(array $data): \Illuminate\Contracts\Validation\Validator

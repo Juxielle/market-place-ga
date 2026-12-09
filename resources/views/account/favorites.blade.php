@@ -11,7 +11,7 @@
                 </form>
             </div>
         @empty
-            <p class="col-span-full rounded-xl border border-stone-200 bg-white p-5">Aucun favori disponible. <a href="{{ route('catalog.index') }}" class="underline">Voir les annonces</a></p>
+            <x-empty-state class="col-span-full" title="Aucun favori disponible" description="Enregistrez une annonce depuis sa fiche pour la retrouver ici." :href="route('catalog.index')" action="Voir les annonces" />
         @endforelse
     </div>
     <div class="mt-8">{{ $listings->links() }}</div>

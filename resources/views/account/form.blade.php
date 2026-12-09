@@ -7,7 +7,7 @@
     };
 @endphp
 <x-layout :title="$title">
-    <section class="mx-auto max-w-md rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+    <section class="mx-auto max-w-md rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
         <h1 class="mb-6 text-3xl font-semibold tracking-tight">{{ $title }}</h1>
         <form method="post" action="{{ route($action) }}" class="grid gap-4">
             @csrf
@@ -21,13 +21,17 @@
                 <p class="text-sm text-stone-600">Utilisez au moins 12 caractères.</p>
                 <x-field name="password_confirmation" label="Confirmer le mot de passe" type="password" autocomplete="new-password" required />
             @endif
-            <x-button class="justify-self-start">{{ $mode === 'forgot' ? 'Envoyer le lien' : $title }}</x-button>
+            <x-button class="w-full">{{ $mode === 'forgot' ? 'Envoyer le lien' : $title }}</x-button>
         </form>
         @if ($mode === 'login')
             <div class="mt-6 flex flex-wrap gap-4 text-sm underline">
                 <a href="{{ route('password.request') }}">Mot de passe oublié</a>
                 <a href="{{ route('register') }}">Créer un compte</a>
             </div>
+        @else
+            <p class="mt-6 border-t border-stone-200 pt-4 text-sm">
+                <a class="font-semibold text-market-green underline" href="{{ route('login') }}">Revenir à la connexion</a>
+            </p>
         @endif
     </section>
 </x-layout>

@@ -13,7 +13,7 @@
                 </a>
             </li>
         @empty
-            <li class="rounded-xl border border-stone-200 bg-white p-4">Vous n’avez pas encore de conversation. <a class="underline" href="{{ route('catalog.index') }}">Voir les annonces</a></li>
+            <li><x-empty-state title="Aucune conversation" description="Ouvrez une annonce et choisissez « Envoyer un message » pour contacter son propriétaire." :href="route('catalog.index')" action="Voir les annonces" /></li>
         @endforelse
     </ul>
     <div class="mt-6">{{ $conversations->links() }}</div>

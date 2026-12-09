@@ -27,6 +27,14 @@ class CollectionImportController extends Controller
         ]);
         $preview = $import->preview($data['file'], $data['separator'] === 'semicolon' ? ';' : ',');
         $token = (string) Str::uuid();
+        if ($preview['duplicates'] !== []) {
+            DB::table('collection_import_duplicates')->insert([
+                'collector_id' => $request->user()->id,
+                'batch' => $token,
+                'lines' => json_encode($preview['duplicates'], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
+        }
         $request->session()->put('collection_import', [
             'token' => $token,
             'user' => $request->user()->id,

@@ -67,6 +67,8 @@ Dans **Mon compte**, le vendeur accède à ses statistiques et crée sa vitrine 
 
 Le fichier d’import accepte jusqu’à 100 lignes. Utiliser les identifiants de `/api/v1/categories` et `/api/v1/locations`. Conserver les numéros et e-mails en cellules texte. Les sources admises sont `field`, `facebook`, `whatsapp`, `website`, `referral` et `other`. Pour `negotiable`, fournir `0` ou `1`. Une colonne `attribute_42` correspond à l’attribut numéro 42. Le rapport de prévisualisation indique les lignes à corriger.
 
+Les formulaires affichent les caractéristiques de la sous-catégorie sélectionnée. Elles sont facultatives. La fiche affiche la valeur saisie ou la mention « Non renseigné ». Dans le catalogue, choisissez une sous-catégorie pour filtrer sur ses caractéristiques. Les identifiants des champs pour l’import CSV/XLSX figurent dans `/api/v1/categories`.
+
 ### Administration et paiements sandbox
 
 Les administrateurs vérifiés ouvrent **Administration → Tableau de bord et gestion**, **Référentiels** ou **Monétisation**. Les modérateurs traitent les signalements. Un propriétaire peut contester une décision depuis **Mon compte → Décisions et recours**. Un autre modérateur traite le recours.

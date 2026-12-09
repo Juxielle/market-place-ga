@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Models\Location;
 use App\Models\User;
 use Database\Seeders\CatalogSeeder;
+use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -72,6 +73,94 @@ class CatalogTest extends TestCase
         $this->get(route('catalog.show', $listing->reference))->assertNotFound();
     }
 
+    public function test_discovery_excludes_private_demo_and_expired_listings(): void
+    {
+        $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /');
+        $this->get('/sitemap.xml')->assertNotFound();
+        config(['marketplace.indexable' => true, 'app.url' => route('home')]);
+
+        $this->actingAs(User::factory()->create());
+        foreach ([
+            'Annonce publique de recette' => 'publish',
+            'Annonce privée de recette' => 'save',
+            '[Démo] Exemple fictif' => 'publish',
+            'Annonce expirée de recette' => 'publish',
+        ] as $title => $intent) {
+            $this->post(route('owner.listings.store'), array_replace($this->listingData(), compact('title', 'intent')))
+                ->assertSessionHasNoErrors()->assertRedirect();
+        }
+        $listings = Listing::all()->keyBy('title');
+        $listings['Annonce expirée de recette']->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->get(route('dashboard'))->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->post(route('logout'));
+
+        $this->get('/robots.txt')->assertOk()->assertSee('Sitemap: '.route('discovery.sitemap'));
+        $index = $this->get('/sitemap.xml')->assertOk()->streamedContent();
+        $this->assertStringContainsString('/sitemap/annonces/1.xml', $index);
+        $urls = $this->get('/sitemap/annonces/1.xml')->assertOk()->streamedContent();
+        $publicUrl = route('catalog.show', $listings['Annonce publique de recette']->reference);
+        $this->assertStringContainsString($publicUrl, $urls);
+        foreach (['Annonce privée de recette', '[Démo] Exemple fictif', 'Annonce expirée de recette'] as $title) {
+            $this->assertStringNotContainsString($listings[$title]->reference, $urls);
+        }
+        $this->get($publicUrl)->assertOk()->assertSee('<link rel="canonical" href="'.$publicUrl.'">', false)
+            ->assertSee('<script type="application/ld+json">', false);
+        $this->get(route('catalog.show', $listings['[Démo] Exemple fictif']->reference))->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+        $this->get('/annonces?q=recette')->assertOk()->assertSee('<meta name="robots" content="noindex, follow">', false);
+    }
+
+    public function test_extended_product_attributes_are_optional_filterable_and_category_specific(): void
+    {
+        $category = Category::where('slug', 'electronique')->firstOrFail();
+        $definitions = $category->definitions()->pluck('id', 'code');
+        $owner = User::factory()->create();
+        $listing = array_replace($this->listingData(), [
+            'title' => 'Ordinateur de recette',
+            'category_id' => $category->id,
+            'transaction_type' => 'sale',
+            'attributes' => [$definitions['etat'] => 'Reconditionné', $definitions['marque'] => 'Marque de recette'],
+            'intent' => 'publish',
+        ]);
+
+        $this->actingAs($owner)->get(route('owner.listings.create'))->assertOk()->assertSee('Capacité de stockage');
+        $this->post(route('owner.listings.store'), array_replace($listing, ['attributes' => [$definitions['etat'] => 'Invalide']]))
+            ->assertSessionHasErrors('attributes.'.$definitions['etat']);
+        $this->post(route('owner.listings.store'), $listing)->assertSessionHasNoErrors()->assertRedirect();
+        $product = Listing::where('title', $listing['title'])->firstOrFail();
+        $this->get(route('catalog.show', $product->reference))->assertOk()
+            ->assertSeeInOrder(['Caractéristiques', 'Reconditionné', 'Capacité de stockage', 'Non renseigné', 'Description'])
+            ->assertSee('Marque de recette')->assertDontSee('Pointure');
+        $filters = array_fill_keys($definitions->keys()->all(), '');
+        $filters['etat'] = 'Reconditionné';
+        $this->get(route('catalog.index', ['category' => 'electronique', 'attributes' => $filters]))
+            ->assertOk()->assertSee($listing['title']);
+
+        $this->seed(CatalogSeeder::class);
+        $this->assertSame($definitions->all(), $category->definitions()->pluck('id', 'code')->all());
+        $this->assertSame(2, $product->values()->count());
+    }
+
+    public function test_demonstration_listings_fill_every_category_attribute(): void
+    {
+        Storage::fake('local');
+        $this->seed(DemoCatalogSeeder::class);
+        $listings = Listing::with('category.definitions', 'values')->get();
+
+        $this->assertCount(24, $listings);
+        foreach ($listings as $listing) {
+            $values = $listing->values->pluck('value', 'category_attribute_id');
+            $this->assertEqualsCanonicalizing($listing->category->definitions->modelKeys(), $values->keys()->all(), $listing->title);
+            foreach ($listing->category->definitions->where('type', 'choice') as $definition) {
+                $this->assertContains($values[$definition->id], $definition->options, $listing->title.' · '.$definition->code);
+            }
+        }
+        $camera = $listings->firstWhere('title', '[Démo] Appareil photo hybride avec objectif');
+        $this->get(route('catalog.show', $camera->reference))->assertOk()
+            ->assertSee('Carte SD 64 Go incluse')->assertDontSee('Non renseigné');
+    }
+
     public function test_unauthorized_changes_and_invalid_catalog_inputs_are_rejected(): void
     {
         $owner = User::factory()->create();
@@ -118,7 +207,7 @@ class CatalogTest extends TestCase
             'location_id' => Location::where('slug', 'libreville')->value('id'),
             'transaction_type' => 'rental',
             'price' => 180000,
-            'attributes' => [$category->definitions()->firstOrFail()->id => 42],
+            'attributes' => [$category->definitions()->where('code', 'surface')->firstOrFail()->id => 42],
         ];
     }
 }

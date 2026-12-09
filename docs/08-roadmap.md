@@ -7,9 +7,9 @@
 | 2 | Catalogue, lieux, photos, accueil, fiches | Visibilité, CRUD propriétaire, médias, données de démonstration |
 | 3 | Recherche, favoris, WhatsApp, messagerie | Filtres MySQL, confidentialité des contacts et échanges |
 | 4 | Collecte, consentement, imports, revendication, rappels | Publication bloquée sans preuve, retrait et transfert testés |
-| 5 | Tableaux vendeur et professionnel, vitrines, statistiques | Autorisations et agrégats vérifiés |
-| 6 | Administration, modération, réglages, rapports | Contrôles par rôle, audit et parcours sensibles |
-| 7 | Promotions, abonnements, paiement simulé/sandbox, publicité | Confirmation fiable, anti-rejeu, remboursements et rapprochement |
-| 8 | SEO, performances, sécurité, exploitation | Recette complète, restauration testée et recette mutualisée et dossier de mise en production |
+| 5 | Vitrines, statistiques, administration, modération et rapports | Autorisations, agrégats, audit et parcours sensibles vérifiés |
+| 6 | Promotions, abonnements, paiement sandbox et publicité | Confirmation fiable, anti-rejeu, remboursements et rapprochement vérifiés |
+| 7 | SEO, performances, sécurité et tests de bout en bout | Indexation publique filtrée, contrôles HTTP et recette navigateur |
+| 8 | Restauration, validation juridique et production mutualisée | Restauration testée, hébergement recetté et dossier de mise en production validé |
 
 Prévoir dès la phase 2 la distinction entre créateur et titulaire pour accueillir la collecte en phase 4. Chaque clôture consigne livrables, fichiers, migrations, résultats, vérification d’interface, problèmes, commandes et suite dans PROGRESSION et TODO.

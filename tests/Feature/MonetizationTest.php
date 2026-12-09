@@ -127,8 +127,11 @@ class MonetizationTest extends TestCase
         $this->get(route('home'))->assertOk()->assertSee($data['title']);
         $this->get(route('home'))->assertOk()->assertSee('Publicité');
         $this->assertSame(2, (int) DB::table('advertising_impressions')->value('total'));
-        $this->post(route('advertising.click', $campaign->reference))->assertStatus(303)->assertRedirect($data['destination']);
-        $this->assertSame(1, (int) DB::table('advertising_clicks')->value('total'));
+        $this->post(route('advertising.click', $campaign->reference), [], ['Accept' => 'application/json'])
+            ->assertStatus(303)->assertRedirect($data['destination']);
+        $this->post(route('advertising.click', $campaign->reference), [], ['Accept' => 'text/html'])
+            ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertSee($data['destination']);
+        $this->assertSame(2, (int) DB::table('advertising_clicks')->value('total'));
         $this->travel(2)->hours();
         $this->post(route('advertising.click', $campaign->reference))->assertNotFound();
         $this->get(route('home'))->assertOk()->assertDontSee($data['title']);

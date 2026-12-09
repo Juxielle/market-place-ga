@@ -11,4 +11,6 @@ Ces valeurs de départ sont à ajuster aux quotas. Le verrou de file est distinc
 
 Le délai de 40 secondes est vérifié entre les jobs. Fixer les délais réseau et découper import, images et rapprochement pour rester dans la fenêtre. Garder retry_after au-dessus du délai réel d'un job, avec une marge, par exemple 90 secondes pour un timeout effectif de 20 secondes. Vérifier PCNTL pour l'application du timeout de Laravel et les plafonds réels du forfait. Lorsque le Cron le plus fréquent est toutes les cinq minutes, aligner les expressions du scheduler et la cadence du traitement; les délais de notifications et d'import suivent cette cadence.
 
+Le rapprochement des paiements s’exécute toutes les quinze minutes. `marketplace:remind-availability` s’exécute toutes les heures et traite jusqu’à 100 dossiers par passage. Il enregistre un rappel interne par échéance pour le collecteur. Reconfirmer la disponibilité permet un nouveau rappel à la prochaine échéance.
+
 Prévoir jobs, failed_jobs et job_batches selon les fonctionnalités. Consulter les échecs et relancer uniquement les jobs identifiés après correction, via CLI ou tâche Cron temporaire. Suivre l'âge des jobs, les échecs et le dernier passage du scheduler. Purger ou faire tourner les journaux via le mécanisme du panneau ou une tâche bornée.

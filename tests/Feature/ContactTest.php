@@ -55,9 +55,11 @@ class ContactTest extends TestCase
         $this->post(route('logout'));
         $this->get(route('catalog.show', $listing->reference))->assertOk()->assertSee('Contacter sur WhatsApp')->assertDontSee($number);
         $this->getJson('/api/v1/listings/'.$listing->reference)->assertOk()->assertDontSee($number)->assertJsonMissingPath('data.owner_id');
-        $response = $this->post(route('catalog.whatsapp', $listing->reference))->assertStatus(303);
+        $response = $this->post(route('catalog.whatsapp', $listing->reference), [], ['Accept' => 'application/json'])->assertStatus(303);
         $this->assertStringStartsWith('https://wa.me/24100000000?text=', $response->headers->get('Location'));
         $this->assertStringContainsString($listing->reference, $response->headers->get('Location'));
+        $this->post(route('catalog.whatsapp', $listing->reference), [], ['Accept' => 'text/html'])->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')->assertSee($response->headers->get('Location'));
         $this->assertDatabaseHas('contact_events', ['listing_id' => $listing->id, 'channel' => 'whatsapp']);
         $listing->forceFill(['status' => 'archived'])->save();
         $this->post(route('catalog.whatsapp', $listing->reference))->assertNotFound();
@@ -65,7 +67,7 @@ class ContactTest extends TestCase
         $listing->forceFill(['status' => 'published'])->save();
         $this->actingAs($owner)->delete(route('owner.contact.destroy', $listing->reference))->assertRedirect();
         $this->post(route('catalog.whatsapp', $listing->reference))->assertNotFound();
-        $this->assertDatabaseCount('contact_events', 1);
+        $this->assertDatabaseCount('contact_events', 2);
     }
 
     public function test_messaging_enforces_participants_read_receipts_reporting_and_blocking(): void

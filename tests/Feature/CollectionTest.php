@@ -7,6 +7,7 @@ use App\Models\CollectionRecord;
 use App\Models\Location;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\CollectionAvailabilityDue;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -71,10 +72,18 @@ class CollectionTest extends TestCase
 
         $this->travel(25)->days();
         $this->get(route('collection.index'))->assertOk()->assertSee('Disponibilité à vérifier');
+        $this->artisan('marketplace:remind-availability')->assertSuccessful();
+        $this->artisan('marketplace:remind-availability')->assertSuccessful();
+        $this->assertSame(1, $collector->notifications()->where('type', CollectionAvailabilityDue::class)->count());
+        $this->actingAs($collector)->get(route('collection.index'))->assertOk()->assertSee('Rappel de disponibilité envoyé');
+        $this->post(route('collection.close', $record), ['outcome' => 'sold'])->assertForbidden();
+        $this->actingAs($admin);
+        $this->postJson(route('collection.close', $record), ['outcome' => 'rented'])->assertUnprocessable();
         $this->travel(6)->days();
         $this->get($public)->assertNotFound();
         $availability = route('collection.availability', $record);
         $this->post($availability)->assertRedirect();
+        $this->assertNull($record->fresh()->availability_reminded_at);
         $this->get($public)->assertOk();
 
         $owner = User::factory()->create();
@@ -98,5 +107,18 @@ class CollectionTest extends TestCase
         $this->post($availability)->assertConflict();
         $this->get($public)->assertNotFound();
         $this->assertTrue($record->authorization()->exists());
+
+        $this->actingAs($collector)->post(route('collection.store'), array_replace($data, [
+            'title' => 'Meuble vendu après collecte', 'intent' => 'save',
+        ]))->assertSessionHasNoErrors();
+        $soldRecord = CollectionRecord::latest('id')->firstOrFail();
+        $soldUrl = route('catalog.show', $soldRecord->listing->reference);
+        $this->actingAs($admin)->post(route('collection.publish', $soldRecord), $proof)->assertSessionHasNoErrors();
+        $this->get($soldUrl)->assertOk();
+        $this->post(route('collection.close', $soldRecord), ['outcome' => 'sold'])->assertRedirect();
+        $this->assertSame('sold', $soldRecord->fresh()->status);
+        $this->get($soldUrl)->assertNotFound();
+        $this->get(route('collection.index'))->assertOk()->assertSee('Vendue');
+        $this->post(route('collection.availability', $soldRecord))->assertConflict();
     }
 }

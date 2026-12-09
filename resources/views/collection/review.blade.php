@@ -51,6 +51,18 @@
             <x-button type="submit">Confirmer la disponibilité auprès du propriétaire</x-button>
         </form>
     @endif
+    @php($outcome = ['sale' => 'sold', 'rental' => 'rented'][$record->listing->transaction_type] ?? null)
+    @if ($outcome && $record->status === 'published' && $record->listing->owner_id === null && $record->listing->status === 'published')
+        <form class="mt-4" method="post" action="{{ route('collection.close', $record) }}">
+            @csrf
+            <button class="rounded-lg border border-stone-400 px-4 py-2 font-semibold" type="submit" name="outcome" value="{{ $outcome }}">
+                {{ $outcome === 'sold' ? 'Marquer comme vendue' : 'Marquer comme louée' }}
+            </button>
+        </form>
+    @endif
+    @if (in_array($record->status, ['sold', 'rented'], true))
+        <p class="mt-4 font-semibold">{{ $record->status === 'sold' ? 'Annonce vendue' : 'Annonce louée' }}</p>
+    @endif
     @if ($record->claims->isNotEmpty())
         <h2 class="mt-6 text-xl font-semibold">Revendications</h2>
         @foreach ($record->claims as $claim)
@@ -72,7 +84,7 @@
             </div>
         @endforeach
     @endif
-    @if ($record->status !== 'withdrawn')
+    @if (! in_array($record->status, ['withdrawn', 'sold', 'rented'], true))
         <form class="mt-5" method="post" action="{{ route('collection.withdraw', $record) }}">
             @csrf
             <button class="font-semibold text-red-800 underline" type="submit">Retirer l’annonce</button>

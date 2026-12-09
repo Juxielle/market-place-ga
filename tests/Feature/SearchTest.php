@@ -29,7 +29,7 @@ class SearchTest extends TestCase
             'published_at' => now()->subMinute(), 'expires_at' => now()->addDay(),
         ];
         $first = Listing::forceCreate(['reference' => (string) Str::ulid(), 'title' => 'Appartement panoramique', 'price' => 120000] + $base);
-        $first->values()->create(['category_attribute_id' => $category->definitions()->firstOrFail()->id, 'value' => '42']);
+        $first->values()->create(['category_attribute_id' => $category->definitions()->where('code', 'surface')->firstOrFail()->id, 'value' => '42']);
         $second = Listing::forceCreate(['reference' => (string) Str::ulid(), 'title' => 'Appartement lumineux', 'price' => 240000] + $base);
         $draft = Listing::forceCreate(['reference' => (string) Str::ulid(), 'title' => 'Appartement privé', 'price' => 10000, 'status' => 'draft'] + $base);
 

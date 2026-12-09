@@ -25,3 +25,9 @@ Tests unitaires pour transitions, règles et paiements. Feature tests pour HTTP,
 
 - `AdministrationTest` vérifie les rôles, les référentiels, l’envoi de logo, le masquage d’annonces, la suspension, les recours indépendants et les journaux de décision.
 - `MonetizationTest` couvre l’idempotence de la commande et de la confirmation, la vérification de signature et de montant, la promotion, l’abonnement, les échecs, les remboursements partiels et complets, la désactivation du sandbox en production et les compteurs publicitaires.
+
+### Recette locale de préparation au lancement
+
+- Le catalogue HTTP et les sitemaps partagent la portée de visibilité. Vérifier les brouillons, les annonces expirées et les annonces de démonstration, ainsi que le refus d’indexation des pages privées et des résultats filtrés.
+- La recette collecte couvre également la publication sans photo, le rappel planifié sans doublon, la reconfirmation et la clôture d’une vente.
+- Dans un navigateur sur l’hébergement cible, contrôler au clavier une publication et une recherche, la page intermédiaire WhatsApp, les formulaires Livewire et la navigation mobile. Mesurer l’accueil, le catalogue filtré et une fiche avec plusieurs photos. Vérifier SMTP, Cron, accès privés, sauvegarde et restauration en isolation.

@@ -63,7 +63,7 @@ class CatalogController extends Controller
     public function show(string $reference)
     {
         $listing = Listing::visible()->where('reference', $reference)
-            ->with(['category.parent', 'location.parent', 'images', 'values.definition'])->firstOrFail();
+            ->with(['category.parent', 'category.definitions', 'location.parent', 'images', 'values'])->firstOrFail();
         $viewer = auth()->user();
 
         return response()->view('catalog.show', [

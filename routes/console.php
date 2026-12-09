@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
+Schedule::command('marketplace:remind-availability')->hourly()->withoutOverlapping(10);
 Schedule::command('marketplace:reconcile-payments')->everyFifteenMinutes()->withoutOverlapping(10);
 
 foreach (['admin' => 'administrateur', 'collector' => 'collecteur', 'moderator' => 'modérateur'] as $code => $label) {

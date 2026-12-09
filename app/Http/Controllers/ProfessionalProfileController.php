@@ -19,7 +19,7 @@ class ProfessionalProfileController extends Controller
     public function index()
     {
         return view('professionals.index', [
-            'profiles' => ProfessionalProfile::whereNotIn('user_id', User::whereNotNull('suspended_at')->select('id'))->with('location')->orderBy('name')->orderBy('id')->paginate(20),
+            'profiles' => ProfessionalProfile::visible()->with('location')->orderBy('name')->orderBy('id')->paginate(20),
         ]);
     }
 

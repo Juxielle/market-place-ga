@@ -94,12 +94,21 @@ class MonetizationAdminController extends Controller
         return redirect()->route('monetization.index', ['section' => 'campaigns'])->with('status', 'Campagne enregistrée.');
     }
 
-    public function click(AdvertisingCampaign $campaign, Advertising $advertising)
+    public function click(Request $request, AdvertisingCampaign $campaign, Advertising $advertising)
     {
         $campaign = AdvertisingCampaign::running()->findOrFail($campaign->id);
         $advertising->click($campaign);
 
-        return redirect()->away($campaign->destination, 303);
+        $headers = ['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'no-referrer'];
+        if (in_array('text/html', $request->getAcceptableContentTypes(), true)) {
+            return response()->view('components.external-link', [
+                'title' => 'Ouvrir le site de l’annonceur',
+                'destination' => $campaign->destination,
+                'back' => route('home'),
+            ], headers: $headers);
+        }
+
+        return redirect()->away($campaign->destination, 303, $headers);
     }
 
     public function payment(PaymentTransaction $payment)

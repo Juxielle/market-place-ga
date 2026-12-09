@@ -1,28 +1,28 @@
 <x-layout title="Gestion de la marketplace">
     <h1 class="text-3xl font-semibold">Gestion de la marketplace</h1>
-    <nav class="my-4 flex flex-wrap gap-4">
+    <nav aria-label="Sections de gestion" class="my-5 flex flex-wrap gap-2">
         @foreach (['overview' => 'Tableau de bord', 'users' => 'Comptes', 'listings' => 'Annonces', 'audit' => 'Journal d’audit'] as $key => $label)
-            <a class="underline" href="{{ route('administration.overview', ['section' => $key]) }}">{{ $label }}</a>
+            <a @if ($section === $key) aria-current="page" @endif @class(['rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold', 'bg-market-green text-white' => $section === $key, 'bg-white hover:border-market-green' => $section !== $key]) href="{{ route('administration.overview', ['section' => $key]) }}">{{ $label }}</a>
         @endforeach
     </nav>
     @include('moderation.errors')
     @if ($section === 'overview')
         <dl class="grid gap-3 sm:grid-cols-3">
             @foreach ($counts as $label => $count)
-                <div class="rounded border p-4"><dt>{{ $label }}</dt><dd class="text-xl font-semibold">{{ $count }}</dd></div>
+                <div class="rounded-xl border border-stone-200 bg-white p-5 shadow-sm"><dt>{{ $label }}</dt><dd class="text-xl font-semibold">{{ $count }}</dd></div>
             @endforeach
         </dl>
     @else
         @if ($section === 'users' || $section === 'listings')
-            <form class="my-4 flex items-end gap-2" method="get" action="{{ route('administration.overview') }}">
+            <form class="my-5 flex flex-wrap items-end gap-3" method="get" action="{{ route('administration.overview') }}">
                 <input type="hidden" name="section" value="{{ $section }}">
                 <x-field name="q" label="Rechercher" :value="$term" maxlength="120" />
                 <x-button type="submit">Filtrer</x-button>
             </form>
         @endif
-        <ul class="divide-y">
+        <ul class="mb-5 grid gap-3">
             @forelse ($records as $record)
-                <li class="py-3">
+                <li class="break-words rounded-xl border border-stone-200 bg-white p-4">
                     @if ($section === 'users')
                         <p class="font-semibold">{{ $record->name }} · {{ $record->email }}</p>
                         <p>{{ $record->roles->pluck('code')->implode(', ') }} @if ($record->suspended_at) · Suspendu @endif</p>

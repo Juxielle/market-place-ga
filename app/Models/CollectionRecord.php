@@ -18,6 +18,11 @@ class CollectionRecord extends Model
         'website' => 'Site Internet', 'referral' => 'Recommandation', 'other' => 'Autre',
     ];
 
+    public function collector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collector_id');
+    }
+
     protected function casts(): array
     {
         return ['owner_name' => 'encrypted', 'owner_contact' => 'encrypted'];
