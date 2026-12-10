@@ -9,6 +9,9 @@
 - [x] Phase 3 · Recherche MySQL, filtres, API publique v1, favoris, WhatsApp et messagerie.
 - [x] Phase 4 · Collecte terrain et Internet, autorisations, imports CSV/XLSX, doublons à l’import, revendication, suivi des échéances et retrait.
 - [x] Phase 4 · Rappels internes planifiés, historique des doublons détectés à la prévisualisation CSV/XLSX et clôture vendu/loué des annonces collectées.
+- [x] Phase 4 · Joindre un justificatif d’autorisation chiffré et le télécharger depuis le dossier de collecte avec un lien signé.
+- [ ] Compléter les parcours de consentement et de demandes de suppression ou rectification.
+- [ ] Automatiser les parcours navigateur essentiels et compléter l’analyse statique en CI.
 - [x] Phase 5 · Statistiques vendeur, vitrines professionnelles, badges et modération auditée des messages.
 - [x] Phase 5 · Logos, référentiels, administration des comptes et annonces, signalements, suspensions, recours et journal d’audit.
 - [x] Phase 6 · Promotions, abonnements, publicités, paiements sandbox signés, remboursements et rapprochement local.

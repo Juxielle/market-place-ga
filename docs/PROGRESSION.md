@@ -1,5 +1,27 @@
 # Progression
 
+## Refonte design des surfaces publiques — 10 décembre 2026
+
+- En-tête collant avec recherche centrale, menu et recherche repliés sur mobile, accents vert/or. Accueil avec recherche segmentée (mots-clés, catégorie, commune), raccourcis populaires, bandeau de confiance, tuiles de catégories illustrées, annonces sponsorisées et récentes, parcours en trois étapes et appel aux professionnels.
+- Cartes d’annonces redessinées : carrousel de photos, favori direct, badges Exemple/Pro/Collectée, prix au mois pour les locations. Fiche publique avec galerie et visionneuse plein écran, informations clés, caractéristiques ou détails de location, carte de contact collante, actions mobiles et annonces similaires. Catalogue avec filtres en feuille inférieure sur mobile, puces de filtres actifs, tri et grille adaptative. Vitrines professionnelles harmonisées.
+- Nouveaux composants : `resources/views/components/icon.blade.php` (jeu d’icônes SVG), `layout.blade.php`, `listing-card.blade.php`, `button.blade.php`, `field.blade.php`; jetons et classes utilitaires dans `resources/css/app.css` (chip, carte, champ, libellés). Les vues d’administration et de compte conservent leur structure.
+- Relations `Listing::owner()`, `Listing::favorites()`, `User::professionalProfile()` et chargements anticipés (`images`, `owner.professionalProfile`, `is_favorite`) pour les cartes et la fiche. `CatalogController` fournit communes, groupes de filtres et annonces similaires; l’en-tête et le pied de page restent compatibles avec les contenus de démonstration et les tests existants.
+- Recette : Pint réussi, compilation Vite réussie, 31 tests et 653 assertions réussis sur `marketplace_ga_test`. Accueil, catalogue filtré, fiche de location, fiche de vente, favoris, connexion et formulaire propriétaire vérifiés dans Chrome; recherche mobile, tiroir de filtres, visionneuse et copie du lien testés. Lighthouse : accessibilité, bonnes pratiques et SEO à 100 sur l’accueil.
+
+## Maisons à louer — 10 décembre 2026
+
+- Le catalogue de démonstration contient un studio à louer à Ozangué avec tous les champs de location renseignés. La villa de démonstration reste proposée à la vente. Les coordonnées du studio sont fictives et affichées sous forme de texte.
+
+- Le formulaire affiche les champs de location lorsque la sous-catégorie Maisons et la transaction Location sont sélectionnées. Il regroupe logement, accès et équipements, eau, électricité, coûts et contacts. Le quartier Ozangué est disponible sous Libreville. La fiche affiche le loyer au mois et les détails renseignés.
+- Le propriétaire peut autoriser jusqu’à trois liens d’appel et un bouton WhatsApp dans le formulaire. Les numéros sont chiffrés en base. Les coordonnées recueillies depuis le formulaire du collecteur restent privées.
+- Migration `000016_add_house_rental_details_to_listings` appliquée sur Laragon. Recette MySQL isolée : 31 tests et 633 assertions. Dans Chrome à 390 × 844, sélection Vente/Location, publication fictive et fiche publique vérifiées. Pint et compilation Vite réussis.
+
+## Complément collecte — 10 décembre 2026
+
+- Le réviseur peut joindre un PDF, un JPEG ou un PNG de 2 Mo maximum lors de la validation. Le fichier est chiffré et conservé avec l’autorisation dans MySQL. Un lien signé valable dix minutes permet le téléchargement par un compte habilité à réviser la collecte. Les dossiers historiques restent accessibles par leur référence.
+- Migration `000015_create_owner_authorization_proofs` appliquée sur Laragon. La suite PHPUnit a réussi sur MySQL isolé avec 30 tests et 603 assertions, dont le rejet d’un fichier HTML, le téléchargement du fichier original et le refus des accès sans signature ou sans rôle. Pint et compilation Vite réussis.
+- Démarrage local selon le README. Sur une installation existante, appliquer `php artisan migrate` avant d’ouvrir les dossiers de collecte. Les prochaines tâches et les dépendances externes sont suivies dans TODO.md.
+
 ## Phase 0 — 7 décembre 2026
 
 **État** · Audit et conception documentés. Phase 1 à démarrer après le compte rendu de phase 0.

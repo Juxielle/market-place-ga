@@ -36,5 +36,6 @@ class CatalogSeeder extends Seeder
         foreach (['libreville' => 'Libreville', 'akanda' => 'Akanda', 'owendo' => 'Owendo'] as $slug => $name) {
             Location::firstOrCreate(['country' => 'GA', 'slug' => $slug], ['name' => $name]);
         }
+        Location::ensureOzangue();
     }
 }

@@ -10,7 +10,6 @@ use App\Models\Location;
 use App\Services\Advertising;
 use App\Services\ListingPhotoStore;
 use App\Services\ListingSearch;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -28,6 +27,8 @@ class CatalogController extends Controller
             'sponsored' => $sponsored,
             'advertisement' => $advertising->impression(),
             'categories' => Category::whereNull('parent_id')->where('active', true)->orderBy('id')->get(),
+            'communes' => Location::whereNull('parent_id')->where('country', config('marketplace.country'))
+                ->where('active', true)->orderBy('name')->get(),
             'listings' => $search->query()->limit(8)->get(),
         ]);
     }
@@ -57,20 +58,31 @@ class CatalogController extends Controller
             'category' => $category,
             'children' => $category->children()->where('active', true)->orderBy('name')->get(),
             'listings' => $search->query(['category' => $category->slug])->paginate(16),
+            'filters' => ['category' => $category->slug],
+            'groups' => Category::whereNull('parent_id')->where('active', true)->orderBy('name')
+                ->with(['children' => fn ($query) => $query->where('active', true)->orderBy('name')->with('definitions')])->get(),
+            'communes' => Location::whereNull('parent_id')->where('country', config('marketplace.country'))->where('active', true)
+                ->orderBy('name')->with(['children' => fn ($query) => $query->where('active', true)
+                ->where('country', config('marketplace.country'))->orderBy('name')])->get(),
         ]);
     }
 
-    public function show(string $reference)
+    public function show(string $reference, ListingSearch $search)
     {
         $listing = Listing::visible()->where('reference', $reference)
-            ->with(['category.parent', 'category.definitions', 'location.parent', 'images', 'values'])->firstOrFail();
+            ->with(['category.parent', 'category.definitions', 'location.parent', 'images', 'values',
+                'owner.professionalProfile', 'collectionRecord'])
+            ->withExists(['favorites as is_favorite' => fn ($favorites) => $favorites->where('favorites.user_id', auth()->id() ?? 0)])
+            ->firstOrFail();
         $viewer = auth()->user();
 
         return response()->view('catalog.show', [
             'listing' => $listing,
+            'similar' => $search->query(['category' => $listing->category->slug])
+                ->where('listings.id', '!=', $listing->id)->limit(3)->get(),
             'claimable' => $listing->owner_id === null && $viewer?->id !== $listing->creator_id
                 && $listing->collectionRecord()->where('status', 'published')->exists(),
-            'favorite' => $viewer && DB::table('favorites')->where('user_id', $viewer->id)->where('listing_id', $listing->id)->exists(),
+            'favorite' => (bool) $listing->is_favorite,
             'whatsapp' => ListingContact::whereKey($listing->id)->where('authorized_by', $listing->owner_id)->exists(),
         ])->header('Cache-Control', 'private, no-store');
     }

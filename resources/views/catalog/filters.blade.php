@@ -1,89 +1,125 @@
-<form method="get" action="{{ route('catalog.index') }}" class="grid gap-4 px-5 pb-5"
+<form method="get" action="{{ route('catalog.index') }}" class="grid gap-4 px-5 py-4"
     x-data="{ commune: @js($filters['commune'] ?? ''), category: @js($filters['category'] ?? '') }">
     @if ($errors->any())
-        <ul role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-900">
+        <ul role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-900">
             @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
         </ul>
     @endif
+
     <x-field name="q" type="search" label="Mots-clés" :value="$filters['q'] ?? null" maxlength="100" placeholder="Ex. appartement, perceuse" />
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        <label class="grid gap-1.5 text-sm font-medium">Catégorie
-            <select name="category" x-model="category" class="rounded-lg border border-stone-400 bg-white px-3 py-2.5">
-                <option value="">Toutes les catégories</option>
-                @foreach ($groups as $group)
-                    <option value="{{ $group->slug }}" @selected(($filters['category'] ?? '') === $group->slug)>{{ $group->name }}</option>
-                    @foreach ($group->children as $child)
-                        <option value="{{ $child->slug }}" @selected(($filters['category'] ?? '') === $child->slug)>— {{ $child->name }}</option>
+
+    <fieldset class="grid gap-1.5">
+        <legend class="text-xs font-bold tracking-[0.08em] text-market-muted uppercase">Transaction</legend>
+        <div class="grid grid-cols-2 gap-1.5">
+            <label class="cursor-pointer">
+                <input type="radio" name="transaction" value="" class="peer sr-only" @checked(! filled($filters['transaction'] ?? null))>
+                <span class="flex min-h-9 items-center justify-center rounded-full border border-market-line px-2 text-xs font-semibold transition peer-checked:border-market-green peer-checked:bg-market-green peer-checked:text-white hover:border-market-green/40">Tous</span>
+            </label>
+            @foreach (\App\Models\Listing::TYPES as $type => $label)
+                @if ($type !== 'free' || config('marketplace.free_offers'))
+                    <label class="cursor-pointer">
+                        <input type="radio" name="transaction" value="{{ $type }}" class="peer sr-only" @checked(($filters['transaction'] ?? '') === $type)>
+                        <span class="flex min-h-9 items-center justify-center rounded-full border border-market-line px-2 text-xs font-semibold transition peer-checked:border-market-green peer-checked:bg-market-green peer-checked:text-white hover:border-market-green/40">{{ $label }}</span>
+                    </label>
+                @endif
+            @endforeach
+        </div>
+    </fieldset>
+
+    <details open class="group border-t border-market-line pt-3">
+        <summary class="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-bold">
+            Localisation <x-icon name="chevron-down" class="size-4 text-market-muted transition group-open:rotate-180" />
+        </summary>
+        <div class="mt-2 grid gap-3">
+            <label class="grid gap-1.5 text-sm font-medium">Commune
+                <select name="commune" x-model="commune" class="market-input">
+                    <option value="">Toutes les communes</option>
+                    @foreach ($communes as $town)
+                        <option value="{{ $town->slug }}" @selected(($filters['commune'] ?? '') === $town->slug)>{{ $town->name }}</option>
                     @endforeach
-                @endforeach
-            </select>
-        </label>
-        <label class="grid gap-1.5 text-sm font-medium">Commune
-            <select name="commune" x-model="commune" class="rounded-lg border border-stone-400 bg-white px-3 py-2.5">
-                <option value="">Toutes les communes</option>
-                @foreach ($communes as $town)
-                    <option value="{{ $town->slug }}" @selected(($filters['commune'] ?? '') === $town->slug)>{{ $town->name }}</option>
-                @endforeach
-            </select>
-        </label>
-        @foreach ($communes as $town)
-            @if ($town->children->isNotEmpty())
-                <label x-show="commune === @js($town->slug)" @if (($filters['commune'] ?? '') !== $town->slug) style="display:none" @endif class="grid gap-1.5 text-sm font-medium">Quartier
-                    <select name="district" x-bind:disabled="commune !== @js($town->slug)" @disabled(($filters['commune'] ?? '') !== $town->slug) class="rounded-lg border border-stone-400 bg-white px-3 py-2.5">
-                        <option value="">Tous les quartiers</option>
-                        @foreach ($town->children as $district)
-                            <option value="{{ $district->slug }}" @selected(($filters['district'] ?? '') === $district->slug)>{{ $district->name }}</option>
+                </select>
+            </label>
+            @foreach ($communes as $town)
+                @if ($town->children->isNotEmpty())
+                    <label x-show="commune === @js($town->slug)" @if (($filters['commune'] ?? '') !== $town->slug) style="display:none" @endif class="grid gap-1.5 text-sm font-medium">Quartier
+                        <select name="district" x-bind:disabled="commune !== @js($town->slug)" @disabled(($filters['commune'] ?? '') !== $town->slug) class="market-input">
+                            <option value="">Tous les quartiers</option>
+                            @foreach ($town->children as $district)
+                                <option value="{{ $district->slug }}" @selected(($filters['district'] ?? '') === $district->slug)>{{ $district->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endif
+            @endforeach
+        </div>
+    </details>
+
+    <details open class="group border-t border-market-line pt-3">
+        <summary class="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-bold">
+            Catégorie <x-icon name="chevron-down" class="size-4 text-market-muted transition group-open:rotate-180" />
+        </summary>
+        <div class="mt-2">
+            <label class="grid gap-1.5 text-sm font-medium"><span class="sr-only">Catégorie</span>
+                <select name="category" x-model="category" class="market-input">
+                    <option value="">Toutes les catégories</option>
+                    @foreach ($groups as $group)
+                        <option value="{{ $group->slug }}" @selected(($filters['category'] ?? '') === $group->slug)>{{ $group->name }}</option>
+                        @foreach ($group->children as $child)
+                            <option value="{{ $child->slug }}" @selected(($filters['category'] ?? '') === $child->slug)>— {{ $child->name }}</option>
                         @endforeach
-                    </select>
-                </label>
-            @endif
-        @endforeach
-        <label class="grid gap-1.5 text-sm font-medium">Transaction
-            <select name="transaction" class="rounded-lg border border-stone-400 bg-white px-3 py-2.5">
-                <option value="">Tous les types</option>
-                @foreach (\App\Models\Listing::TYPES as $type => $label)
-                    @if ($type !== 'free' || config('marketplace.free_offers'))
-                        <option value="{{ $type }}" @selected(($filters['transaction'] ?? '') === $type)>{{ $label }}</option>
-                    @endif
-                @endforeach
-            </select>
-        </label>
-        <x-field name="min_price" label="Prix minimum (FCFA)" type="number" :value="$filters['min_price'] ?? null" min="0" max="999999999999" />
-        <x-field name="max_price" label="Prix maximum (FCFA)" type="number" :value="$filters['max_price'] ?? null" min="0" max="999999999999" />
-        <label class="grid gap-1.5 text-sm font-medium">Trier par
-            <select name="sort" class="rounded-lg border border-stone-400 bg-white px-3 py-2.5">
-                <option value="">Automatique</option>
-                @foreach (['recent' => 'Plus récentes', 'relevance' => 'Pertinence', 'price_asc' => 'Prix croissant', 'price_desc' => 'Prix décroissant'] as $value => $label)
-                    <option value="{{ $value }}" @selected(($filters['sort'] ?? '') === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </label>
-    </div>
+                    @endforeach
+                </select>
+            </label>
+        </div>
+    </details>
+
+    <details open class="group border-t border-market-line pt-3">
+        <summary class="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-bold">
+            Budget <x-icon name="chevron-down" class="size-4 text-market-muted transition group-open:rotate-180" />
+        </summary>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+            <label class="grid gap-1 text-xs font-semibold text-market-muted">Minimum
+                <input name="min_price" type="number" min="0" max="999999999999" value="{{ $filters['min_price'] ?? '' }}" placeholder="0" class="market-input">
+            </label>
+            <label class="grid gap-1 text-xs font-semibold text-market-muted">Maximum
+                <input name="max_price" type="number" min="0" max="999999999999" value="{{ $filters['max_price'] ?? '' }}" placeholder="Sans limite" class="market-input">
+            </label>
+            <p class="col-span-2 text-[0.7rem] text-market-muted">Montants en FCFA.</p>
+        </div>
+    </details>
+
     @foreach ($groups->flatMap->children as $child)
         @if ($child->definitions->isNotEmpty())
             <fieldset x-show="category === @js($child->slug)" x-bind:disabled="category !== @js($child->slug)"
                 @if (($filters['category'] ?? '') !== $child->slug) style="display:none" @endif
-                @disabled(($filters['category'] ?? '') !== $child->slug) class="grid gap-3 rounded-lg bg-stone-100 p-3">
-                <legend class="text-sm font-medium">{{ $child->name }}</legend>
+                @disabled(($filters['category'] ?? '') !== $child->slug)
+                class="grid gap-3 rounded-2xl border border-market-line bg-market-paper p-3">
+                <legend class="px-1 text-xs font-bold tracking-[0.08em] text-market-muted uppercase">{{ $child->name }}</legend>
                 @foreach ($child->definitions as $definition)
                     <label class="grid gap-1 text-sm">{{ $definition->label }}
                         @if ($definition->type === 'choice')
-                            <select class="rounded-lg border border-stone-400 bg-white p-2" name="attributes[{{ $definition->code }}]">
+                            <select class="market-input" name="attributes[{{ $definition->code }}]">
                                 <option value="">Toutes les valeurs</option>
                                 @foreach ($definition->options ?? [] as $option)
                                     <option @selected(($filters['attributes'][$definition->code] ?? '') === $option)>{{ $option }}</option>
                                 @endforeach
                             </select>
                         @else
-                            <input class="rounded-lg border border-stone-400 bg-white p-2" name="attributes[{{ $definition->code }}]" type="{{ $definition->type === 'integer' ? 'number' : 'text' }}" value="{{ $filters['attributes'][$definition->code] ?? '' }}">
+                            <input class="market-input" name="attributes[{{ $definition->code }}]" type="{{ $definition->type === 'integer' ? 'number' : 'text' }}" value="{{ $filters['attributes'][$definition->code] ?? '' }}">
                         @endif
                     </label>
                 @endforeach
             </fieldset>
         @endif
     @endforeach
-    <div class="flex flex-wrap items-center gap-4">
+
+    @isset($filters['sort'])
+        <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
+    @endisset
+
+    <div class="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-3 border-t border-market-line bg-white px-5 py-3 lg:static lg:mx-0 lg:border-0 lg:px-0 lg:py-0">
         <x-button>Rechercher</x-button>
-        <a class="text-sm underline" href="{{ route('catalog.index') }}">Réinitialiser</a>
+        <a class="text-sm font-semibold text-market-muted underline underline-offset-2 hover:text-market-green" href="{{ route('catalog.index') }}">Réinitialiser</a>
+        <button type="button" @click="open = false" class="ml-auto text-sm font-semibold text-market-green underline lg:hidden">Fermer</button>
     </div>
 </form>

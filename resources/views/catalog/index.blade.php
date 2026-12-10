@@ -1,50 +1,151 @@
-@php($heading = $category?->name ?? 'Toutes les annonces')
-@php($pageQuery = $listings->currentPage() > 1 ? ['page' => $listings->currentPage()] : [])
+@php
+    $heading = $category?->name ?? 'Toutes les annonces';
+    $pageQuery = $listings->currentPage() > 1 ? ['page' => $listings->currentPage()] : [];
+    $categoryNames = $groups->mapWithKeys(fn ($group) => [$group->slug => $group->name])
+        ->merge($groups->flatMap(fn ($group) => $group->children)->pluck('name', 'slug'));
+    $communeNames = $communes->pluck('name', 'slug')
+        ->merge($communes->flatMap(fn ($town) => $town->children)->pluck('name', 'slug'));
+    $query = request()->query();
+    $chips = [];
+    if (filled($filters['q'] ?? null)) {
+        $chips[] = ['label' => '« '.$filters['q'].' »', 'key' => 'q'];
+    }
+    if (filled($filters['category'] ?? null)) {
+        $chips[] = ['label' => $categoryNames[$filters['category']] ?? $filters['category'], 'key' => 'category'];
+    }
+    if (filled($filters['commune'] ?? null)) {
+        $chips[] = ['label' => $communeNames[$filters['commune']] ?? $filters['commune'], 'key' => 'commune'];
+    }
+    if (filled($filters['district'] ?? null)) {
+        $chips[] = ['label' => $communeNames[$filters['district']] ?? $filters['district'], 'key' => 'district'];
+    }
+    if (filled($filters['transaction'] ?? null)) {
+        $chips[] = ['label' => \App\Models\Listing::TYPES[$filters['transaction']] ?? $filters['transaction'], 'key' => 'transaction'];
+    }
+    if (filled($filters['min_price'] ?? null)) {
+        $chips[] = ['label' => 'Dès '.number_format((int) $filters['min_price'], 0, ',', ' ').' FCFA', 'key' => 'min_price'];
+    }
+    if (filled($filters['max_price'] ?? null)) {
+        $chips[] = ['label' => 'Jusqu’à '.number_format((int) $filters['max_price'], 0, ',', ' ').' FCFA', 'key' => 'max_price'];
+    }
+@endphp
 <x-layout :title="$heading"
     :canonical="$category ? route('catalog.category', ['category' => $category->slug] + $pageQuery) : route('catalog.index', $pageQuery)"
     :noindex="count(request()->except('page')) > 0 || ($listings->currentPage() > 1 && $listings->isEmpty())"
-    :description="'Consultez les annonces au Gabon. '.$heading.'.'">
-    <nav aria-label="Fil d’Ariane" class="mb-4 flex flex-wrap gap-2 text-sm text-stone-600">
-        <a class="underline underline-offset-2" href="{{ route('home') }}">Accueil</a>
-        @if ($category)
-            <span aria-hidden="true">/</span><a class="underline underline-offset-2" href="{{ route('catalog.index') }}">Annonces</a>
-        @endif
+    :description="'Consultez les annonces au Gabon. '.$heading.' : immobilier, véhicules, produits, services et équipements.'">
+    <nav aria-label="Fil d’Ariane" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-market-muted">
+        <a class="hover:text-market-green hover:underline" href="{{ route('home') }}">Accueil</a>
+        <span aria-hidden="true">/</span>
         @if ($category?->parent)
-            <span aria-hidden="true">/</span><a class="underline underline-offset-2" href="{{ route('catalog.category', $category->parent->slug) }}">{{ $category->parent->name }}</a>
+            <a class="hover:text-market-green hover:underline" href="{{ route('catalog.category', $category->parent->slug) }}">{{ $category->parent->name }}</a>
+            <span aria-hidden="true">/</span>
+        @elseif ($category)
+            <a class="hover:text-market-green hover:underline" href="{{ route('catalog.index') }}">Annonces</a>
+            <span aria-hidden="true">/</span>
         @endif
+        <span class="font-semibold text-market-ink">{{ $heading }}</span>
     </nav>
-    <section class="rounded-2xl bg-market-green px-5 py-6 text-white sm:px-8 sm:py-8">
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{{ $heading }}</h1>
-        <p class="mt-2 text-sm text-emerald-50/90">{{ number_format($listings->total(), 0, ',', ' ') }} {{ $listings->total() === 1 ? 'annonce disponible' : 'annonces disponibles' }}</p>
-        @unless (isset($filters))
-            <a href="{{ route('catalog.index', ['category' => $category->slug]) }}" class="mt-4 inline-block rounded-lg bg-market-gold px-4 py-2 text-sm font-semibold text-market-ink hover:bg-amber-200">Filtrer ces annonces</a>
-        @endunless
-    </section>
+
+    <header class="flex flex-col gap-4 border-b border-market-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="market-eyebrow">Catalogue local</p>
+            <h1 class="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{{ $heading }}</h1>
+            <p class="mt-1.5 text-sm text-market-muted">
+                <span class="font-bold text-market-ink">{{ number_format($listings->total(), 0, ',', ' ') }}</span>
+                {{ $listings->total() === 1 ? 'annonce disponible' : 'annonces disponibles' }}
+                @if (filled($filters['q'] ?? null)) · pour « {{ $filters['q'] }} » @endif
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            @foreach (['rental' => 'À louer', 'sale' => 'À vendre', 'service' => 'Services'] as $value => $label)
+                <a href="{{ route('catalog.index', array_replace($query, ['transaction' => $value, 'page' => null])) }}"
+                    @class(['market-chip', 'market-chip-active' => ($filters['transaction'] ?? null) === $value])>{{ $label }}</a>
+            @endforeach
+        </div>
+    </header>
+
     @if ($children->isNotEmpty())
-        <ul class="mt-5 flex flex-wrap gap-2">
+        <ul class="hide-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
             @foreach ($children as $child)
-                <li><a href="{{ route('catalog.category', $child->slug) }}" class="inline-block rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold hover:border-market-green">{{ $child->name }}</a></li>
+                <li><a href="{{ route('catalog.category', $child->slug) }}" class="market-chip whitespace-nowrap">{{ $child->name }}</a></li>
             @endforeach
         </ul>
     @endif
-    <div @class(['mt-6', 'lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-6' => isset($filters)])>
-        @if (isset($filters))
-            <aside class="mb-5 lg:mb-0">
-                <details open class="group rounded-2xl border border-stone-200 bg-white">
-                    <summary class="cursor-pointer px-5 pt-4 pb-3 font-semibold text-market-green">Recherche et filtres</summary>
-                    @include('catalog.filters')
-                </details>
+
+    <div x-data="{ open: false }" x-effect="document.body.style.overflow = open ? 'hidden' : ''" class="mt-6">
+        <div x-show="open" x-cloak @click="open = false" class="fixed inset-0 z-40 bg-market-ink/45 backdrop-blur-sm lg:hidden"></div>
+
+        <div class="lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-7">
+            <aside x-bind:class="open ? 'fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-[1.75rem] bg-white pb-0 shadow-2xl lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none' : 'hidden lg:block'"
+                aria-label="Filtres de recherche">
+                <div class="lg:sticky lg:top-20">
+                    <div class="mb-1 flex items-center justify-between px-5 pt-4 lg:hidden">
+                        <h2 class="text-lg font-bold">Filtres et tri</h2>
+                        <button type="button" @click="open = false" class="grid size-9 place-items-center rounded-full bg-market-paper" aria-label="Fermer les filtres">
+                            <x-icon name="x" class="size-5" />
+                        </button>
+                    </div>
+                    <div class="lg:rounded-3xl lg:border lg:border-market-line lg:bg-white lg:shadow-sm">
+                        @include('catalog.filters')
+                    </div>
+                </div>
             </aside>
-        @endif
-        <div class="min-w-0">
-            <div @class(['grid grid-cols-2 gap-3 sm:gap-5', 'xl:grid-cols-3' => isset($filters), 'lg:grid-cols-4' => ! isset($filters)])>
-                @forelse ($listings as $listing)
-                    <x-listing-card :listing="$listing" />
-                @empty
-                    <p class="col-span-full rounded-xl border border-stone-200 bg-white p-5">Aucune annonce disponible ici pour le moment.</p>
-                @endforelse
+
+            <div class="min-w-0">
+                <div class="mb-4 flex flex-wrap items-center gap-2">
+                    <button type="button" @click="open = true" class="market-chip lg:hidden">
+                        <x-icon name="sliders" class="size-4" /> Filtres
+                        @if (count($chips))<span class="grid size-5 place-items-center rounded-full bg-market-green text-[0.65rem] font-bold text-white">{{ count($chips) }}</span>@endif
+                    </button>
+                    <p class="hidden text-sm text-market-muted sm:block lg:hidden">{{ number_format($listings->total(), 0, ',', ' ') }} résultats</p>
+
+                    @if (count($chips))
+                        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                            @foreach ($chips as $chip)
+                                <a href="{{ route('catalog.index', \Illuminate\Support\Arr::except($query, [$chip['key'], 'page'])) }}" class="inline-flex items-center gap-1.5 rounded-full bg-market-green/10 px-3 py-1.5 text-xs font-semibold text-market-green hover:bg-market-green/15">
+                                    {{ $chip['label'] }}
+                                    <x-icon name="x" class="size-3.5" />
+                                    <span class="sr-only">Retirer ce filtre</span>
+                                </a>
+                            @endforeach
+                            <a href="{{ route('catalog.index') }}" class="rounded-full px-2 py-1.5 text-xs font-semibold text-market-muted underline underline-offset-2 hover:text-market-green">Tout effacer</a>
+                        </div>
+                    @endif
+
+                    <form method="get" action="{{ route('catalog.index') }}" class="ml-auto flex items-center gap-2">
+                        @foreach (\Illuminate\Support\Arr::except($query, ['sort', 'page']) as $name => $value)
+                            @if (is_array($value))
+                                @foreach ($value as $key => $nested)
+                                    <input type="hidden" name="{{ $name }}[{{ $key }}]" value="{{ $nested }}">
+                                @endforeach
+                            @else
+                                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                            @endif
+                        @endforeach
+                        <label for="sort" class="hidden text-xs font-semibold text-market-muted sm:block">Trier</label>
+                        <select id="sort" name="sort" onchange="this.form.submit()" class="market-input w-auto py-2 text-xs font-semibold">
+                            <option value="">Plus récentes</option>
+                            @foreach (['relevance' => 'Pertinence', 'price_asc' => 'Prix croissant', 'price_desc' => 'Prix décroissant'] as $value => $label)
+                                <option value="{{ $value }}" @selected(($filters['sort'] ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                </div>
+
+                <div class="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                    @forelse ($listings as $listing)
+                        <x-listing-card :listing="$listing" />
+                    @empty
+                        <div class="col-span-full rounded-3xl border border-dashed border-market-line bg-white p-8 text-center sm:p-12">
+                            <span class="mx-auto grid size-12 place-items-center rounded-full bg-market-paper text-market-green"><x-icon name="search" class="size-6" /></span>
+                            <h2 class="mt-4 text-lg font-bold">Aucune annonce ne correspond</h2>
+                            <p class="mx-auto mt-1 max-w-md text-sm text-market-muted">Essayez d’élargir la zone, le budget ou les mots-clés. De nouvelles annonces sont publiées chaque jour.</p>
+                            <a href="{{ route('catalog.index') }}" class="market-action mt-5">Réinitialiser les filtres</a>
+                        </div>
+                    @endforelse
+                </div>
+                <div class="mt-8">{{ $listings->links() }}</div>
             </div>
-            <div class="mt-7">{{ $listings->links() }}</div>
         </div>
     </div>
 </x-layout>

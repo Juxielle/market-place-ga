@@ -3,6 +3,7 @@
 
 - `collection_records` relie une annonce à son collecteur, sa source et son état de collecte. Le nom et le contact du propriétaire sont chiffrés. Les imports utilisent une empreinte du titre, de la sous-catégorie et de la localisation.
 - `owner_authorizations` conserve une référence de preuve chiffrée, la date, le canal, le contrôleur et les références des médias couverts.
+- `owner_authorization_proofs` conserve, pour chaque accord qui en dispose, un justificatif chiffré dans la même transaction que l’autorisation. Les sauvegardes SQL incluent le justificatif. La restauration de la clé Laravel permet de le déchiffrer.
 - `listing_claims` conserve le compte demandeur, la décision, le contrôleur et la référence chiffrée du contrôle. L’approbation attribue `listings.owner_id` dans la même transaction.
 - `professional_profiles` conserve une vitrine par compte, avec référence publique, commune, contact facultatif et date de vérification.
 - `audit_logs` conserve les décisions de modération et de vérification des vitrines. Un message masqué est horodaté et son texte original reste disponible dans la vue administrative des signalements.

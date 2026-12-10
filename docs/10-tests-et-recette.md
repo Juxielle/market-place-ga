@@ -6,7 +6,7 @@
 | Catalogue et API | CRUD propriétaire, refus IDOR, validations, images et attributs, visite anonyme, pagination et sérialisation sans PII. |
 | Recherche | FULLTEXT sur MySQL, accents et mots courts, catégories et quartiers, limites de prix, tri stable, expiration et retrait exclus. |
 | Communication | Favori unique, WhatsApp en opt-in avec compte de clics, accès membre, lecture, notification, blocage, signalement. |
-| Collecte | Saisie terrain/Internet, publication interdite sans preuve, portée texte/photos/contact, révocation, échéance et doublons. CSV et XLSX, mapping, erreurs par ligne, réimport et reprise de lot après échec. |
+| Collecte | Saisie terrain/Internet, publication interdite sans preuve, portée texte/photos/contact, révocation, échéance et doublons. CSV et XLSX, mapping, erreurs par ligne, réimport et reprise de lot après échec. Vérifier le rejet d’un type de justificatif non autorisé et le téléchargement via un lien signé réservé aux réviseurs. |
 | Revendication | Challenge valide et expiré, téléphone incorrect, accès interdit, validation concurrente, transfert unique et notification du collecteur. |
 | Administration | Modération, audit, droits sur les preuves, échec d’auto-élévation et traitement des demandes de confidentialité. |
 | Paiement | Simulation, webhook invalide, montant différent, doublon et concurrence, absence d’activation sur retour navigateur, remboursement et rapprochement. |

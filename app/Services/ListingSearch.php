@@ -9,7 +9,14 @@ class ListingSearch
 {
     public function query(array $filters = []): Builder
     {
-        $query = Listing::visible()->with(['category.parent', 'location.parent', 'cover']);
+        $query = Listing::visible()->with([
+            'category.parent', 'location.parent', 'cover', 'owner.professionalProfile', 'collectionRecord',
+            'images' => fn ($images) => $images->limit(6),
+        ]);
+
+        if ($user = auth()->user()) {
+            $query->withExists(['favorites as is_favorite' => fn ($favorites) => $favorites->where('favorites.user_id', $user->id)]);
+        }
         if (! empty($filters['category'])) {
             $query->whereHas('category', fn (Builder $category) => $category
                 ->where(fn (Builder $match) => $match->where('slug', $filters['category'])

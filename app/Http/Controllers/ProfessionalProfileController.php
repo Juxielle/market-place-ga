@@ -33,7 +33,10 @@ class ProfessionalProfileController extends Controller
                 ->where('subscriptions.user_id', $profile->user_id)->whereNull('revoked_at')->where('starts_at', '<=', now())->where('ends_at', '>', now())
                 ->when(app()->environment('production'), fn ($query) => $query->where('provider', '!=', 'sandbox'))->exists(),
             'listings' => Listing::visible()->where('owner_id', $profile->user_id)
-                ->with(['category.parent', 'location.parent', 'cover'])->latest('published_at')->paginate(16),
+                ->with(['category.parent', 'location.parent', 'cover', 'owner.professionalProfile', 'collectionRecord',
+                    'images' => fn ($images) => $images->limit(6)])
+                ->withExists(['favorites as is_favorite' => fn ($favorites) => $favorites->where('favorites.user_id', auth()->id() ?? 0)])
+                ->latest('published_at')->paginate(16),
         ]);
     }
 

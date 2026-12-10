@@ -114,6 +114,7 @@ Route::middleware(['auth', 'auth.session', 'verified', 'can:access-collection'])
         Route::middleware('can:review-collection')->group(function () {
             Route::get('/{record}', [CollectionController::class, 'show'])->name('show');
             Route::get('/{record}/photos/{image}', [CollectionController::class, 'photo'])->whereUlid('image')->name('photo');
+            Route::get('/{record}/autorisation', [CollectionController::class, 'proof'])->middleware('signed')->name('proof');
             Route::post('/{record}/publier', [CollectionController::class, 'publish'])->name('publish');
             Route::post('/{record}/cloturer', [CollectionController::class, 'close'])->middleware('throttle:15,1')->name('close');
             Route::post('/{record}/disponibilite', [CollectionController::class, 'confirmAvailability'])->name('availability');

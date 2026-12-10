@@ -12,6 +12,32 @@
     --color-market-green: #133c31;
     --color-market-forest: #0d2e25;
     --color-market-gold: #f3dca6;
+    --color-market-sand: #efe9dc;
+    --color-market-muted: #5d6b64;
+    --color-market-line: #e3ded2;
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background-image: radial-gradient(circle at top left, #fdfcf7 0, transparent 32rem);
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    ::selection {
+        background: var(--color-market-gold);
+        color: var(--color-market-ink);
+    }
 }
 
 @layer components {
@@ -37,6 +63,47 @@
 
     .market-action-light {
         @apply bg-market-gold text-market-ink hover:bg-white;
+    }
+
+    .market-chip {
+        @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-market-line bg-white px-3.5 py-1.5 text-sm font-semibold text-market-ink transition hover:border-market-green/45 hover:bg-market-paper;
+    }
+
+    .market-chip-active {
+        @apply border-market-green bg-market-green text-white hover:bg-market-forest hover:text-white;
+    }
+
+    .market-card {
+        @apply rounded-3xl border border-market-line bg-white shadow-[0_1px_2px_#1728240a];
+    }
+
+    .market-input {
+        @apply w-full rounded-xl border border-market-line bg-white px-3.5 py-2.5 text-sm text-market-ink shadow-[inset_0_1px_1px_#17282408] placeholder:text-stone-500 focus:border-market-green focus:outline-none focus:ring-2 focus:ring-market-green/20;
+    }
+
+    .market-label {
+        @apply text-xs font-bold tracking-[0.08em] text-market-muted uppercase;
+    }
+
+    .market-eyebrow {
+        @apply text-xs font-bold tracking-[0.14em] text-market-green uppercase;
+    }
+
+    .market-link {
+        @apply font-semibold text-market-green underline decoration-market-green/30 underline-offset-4 transition hover:decoration-market-green;
+    }
+
+    .hide-scrollbar {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .market-soft-shadow {
+        box-shadow: 0 1px 2px #1728240d, 0 12px 32px -12px #1728241f;
     }
 }
 

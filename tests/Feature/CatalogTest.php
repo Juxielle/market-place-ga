@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\HouseRental;
 use App\Models\Listing;
 use App\Models\Location;
 use App\Models\User;
@@ -22,6 +23,62 @@ class CatalogTest extends TestCase
         parent::setUp();
 
         $this->seed(CatalogSeeder::class);
+    }
+
+    public function test_house_rental_form_and_listing_show_structured_details_and_consented_contacts(): void
+    {
+        $owner = User::factory()->create();
+        $category = Category::where('slug', 'maisons')->firstOrFail();
+        $district = Location::where('slug', 'ozangue')->firstOrFail();
+        $this->assertSame('libreville', $district->parent->slug);
+        $this->actingAs($owner)->get(route('owner.listings.create'))->assertOk()
+            ->assertSee('Ozangué')->assertSee('Nombre de douches')->assertSee('Numéro WhatsApp');
+
+        $details = [
+            'landmark' => 'Repère fictif',
+            'kind' => 'Studio',
+            'shower_count' => 2,
+            'level' => 1,
+            'water_frequency' => '2 fois par semaine',
+            'electricity_notes' => 'Compteur personnel',
+            'deposit' => 140000,
+            'commission' => 40.5,
+            'visit_fee' => 0,
+        ];
+        $contacts = ['phone_1' => '+15550100001', 'phone_3' => '+15550100003', 'whatsapp' => '+15550100004'];
+        $payload = array_replace($this->listingData(), [
+            'category_id' => $category->id,
+            'location_id' => $district->id,
+            'transaction_type' => 'rental',
+            'price' => 140000,
+            'intent' => 'publish',
+            'attributes' => [],
+            'rental_details' => $details,
+            'rental_contacts' => $contacts,
+        ]);
+        $store = route('owner.listings.store');
+        $this->post($store, $payload)->assertSessionHasErrors('rental_contacts.consent');
+        $payload['rental_contacts']['consent'] = '1';
+        $this->post($store, array_replace($payload, ['transaction_type' => 'sale']))
+            ->assertSessionHasErrors(['rental_details', 'rental_contacts']);
+        $this->post($store, $payload)->assertSessionHasNoErrors()->assertRedirect();
+
+        $listing = Listing::firstOrFail();
+        $public = route('catalog.show', $listing->reference);
+        $this->assertStringNotContainsString($contacts['phone_1'], $listing->getRawOriginal('rental_phones'));
+        $this->get(route('owner.listings.edit', $listing->reference))->assertOk()
+            ->assertSee('Repère fictif')->assertSee($contacts['whatsapp']);
+        $this->get($public)->assertOk()
+            ->assertSee('Ozangué, Libreville')->assertSee('/ mois')->assertSee('1er niveau')
+            ->assertSee('40,5 %')->assertSee('0 FCFA / visite')->assertSee('Compteur personnel')
+            ->assertSee('tel:'.$contacts['phone_3'])->assertSee('Contacter sur WhatsApp')
+            ->assertDontSee($contacts['whatsapp']);
+
+        $this->patch(route('owner.listings.update', $listing->reference), array_replace($payload, [
+            'intent' => 'save',
+            'rental_contacts' => ['phone_1' => '', 'whatsapp' => ''],
+        ]))->assertSessionHasNoErrors();
+        $this->get($public)->assertOk()->assertDontSee($contacts['phone_1'])->assertDontSee('Contacter sur WhatsApp');
     }
 
     public function test_owner_can_draft_publish_update_and_archive_an_announcement_with_photos(): void
@@ -148,7 +205,7 @@ class CatalogTest extends TestCase
         $this->seed(DemoCatalogSeeder::class);
         $listings = Listing::with('category.definitions', 'values')->get();
 
-        $this->assertCount(24, $listings);
+        $this->assertCount(25, $listings);
         foreach ($listings as $listing) {
             $values = $listing->values->pluck('value', 'category_attribute_id');
             $this->assertEqualsCanonicalizing($listing->category->definitions->modelKeys(), $values->keys()->all(), $listing->title);
@@ -159,6 +216,14 @@ class CatalogTest extends TestCase
         $camera = $listings->firstWhere('title', '[Démo] Appareil photo hybride avec objectif');
         $this->get(route('catalog.show', $camera->reference))->assertOk()
             ->assertSee('Carte SD 64 Go incluse')->assertDontSee('Non renseigné');
+        $studio = $listings->firstWhere('title', '[Démo] Studio à louer à Ozangué');
+        $rentalFields = array_merge(...array_values(HouseRental::GROUPS));
+        $this->assertEqualsCanonicalizing(array_keys($rentalFields), array_keys($studio->rental_details));
+        $this->get(route('catalog.show', $studio->reference))->assertOk()
+            ->assertSee('Juste après la Gaboprix')->assertSee('140 000 FCFA')->assertSee('40 %')
+            ->assertSee('5 000 FCFA / visite')->assertSee('Coordonnées fictives')->assertSee('+1 202 555 0104')
+            ->assertDontSee('id="listing-characteristics"', false)->assertDontSee('id="listing-description"', false)
+            ->assertDontSee('Contacter sur WhatsApp')->assertDontSee('href="tel:', false);
     }
 
     public function test_unauthorized_changes_and_invalid_catalog_inputs_are_rejected(): void

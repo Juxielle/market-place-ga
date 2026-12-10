@@ -12,6 +12,7 @@ use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class CollectionTest extends TestCase
@@ -65,8 +66,20 @@ class CollectionTest extends TestCase
         $this->get($reviewPhoto)->assertOk();
         $this->post($publish, $proof)->assertSessionHasErrors('images_allowed');
         $this->get($public)->assertNotFound();
-        $this->post($publish, $proof + ['images_allowed' => '1'])->assertSessionHasNoErrors();
+        $this->post($publish, $proof + [
+            'images_allowed' => '1',
+            'proof_file' => UploadedFile::fake()->createWithContent('preuve.html', '<html>Accord</html>'),
+        ])->assertSessionHasErrors('proof_file');
+        $file = UploadedFile::fake()->image('capture.png', 20, 20);
+        $this->post($publish, $proof + ['images_allowed' => '1', 'proof_file' => $file])->assertSessionHasNoErrors();
         $this->assertSame([$image->reference], $record->authorization()->firstOrFail()->scope['media']);
+        $signedProof = URL::temporarySignedRoute('collection.proof', now()->addMinutes(10), $record);
+        $this->get(route('collection.proof', $record))->assertForbidden();
+        $this->get(route('collection.show', $record))->assertSee('Télécharger le justificatif privé');
+        $download = $this->get($signedProof)->assertOk()->assertDownload('autorisation.png');
+        $this->assertSame($file->get(), $download->getContent());
+        $this->actingAs($collector)->get($signedProof)->assertForbidden();
+        $this->actingAs($admin);
         $this->post($publish, $proof + ['images_allowed' => '1'])->assertConflict();
         $this->get($public)->assertOk()->assertDontSee($data['owner_contact']);
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Listing;
+use App\Models\ListingContact;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,16 @@ class SaveListing
                 $listing->fill(Arr::except($data, ['attributes', 'photos', 'remove_images', 'intent']));
                 $listing->price = $data['price'] ?? null;
                 $listing->negotiable = (bool) ($data['negotiable'] ?? false);
+                $houseRental = $listing->isHouseRental();
+                $listing->rental_details = $houseRental
+                    ? (array_filter($data['rental_details'] ?? $listing->rental_details ?? [], fn ($value) => $value !== null) ?: null)
+                    : null;
+                $contacts = $collection === null && $houseRental ? ($data['rental_contacts'] ?? null) : null;
+                if ($contacts !== null) {
+                    $listing->rental_phones = array_filter(Arr::only($contacts, ['phone_1', 'phone_2', 'phone_3'])) ?: null;
+                } elseif (! $houseRental) {
+                    $listing->rental_phones = null;
+                }
                 if ($data['intent'] === 'publish') {
                     if ($listing->status !== 'published' || ! $listing->expires_at?->isFuture()) {
                         $listing->published_at = now();
@@ -57,6 +68,18 @@ class SaveListing
                     $listing->last_verified_at = now();
                 }
                 $listing->save();
+
+                if ($contacts !== null) {
+                    if ($contacts['whatsapp'] ?? null) {
+                        ListingContact::updateOrCreate(['listing_id' => $listing->id], [
+                            'authorized_by' => $owner->id,
+                            'whatsapp_number' => $contacts['whatsapp'],
+                            'consented_at' => now(),
+                        ]);
+                    } else {
+                        ListingContact::whereKey($listing->id)->where('authorized_by', $owner->id)->delete();
+                    }
+                }
 
                 $listing->values()->delete();
                 foreach ($data['attributes'] ?? [] as $definition => $value) {

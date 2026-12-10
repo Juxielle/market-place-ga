@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Category;
+use App\Models\HouseRental;
 use App\Models\Listing;
 use App\Models\Location;
 use Illuminate\Foundation\Http\FormRequest;
@@ -53,7 +54,8 @@ class SaveListingRequest extends FormRequest
             'remove_images.*' => ['required', 'ulid', 'distinct'],
         ];
 
-        $definitions = Category::find($this->integer('category_id'))?->definitions()->get() ?? collect();
+        $category = Category::find($this->integer('category_id'));
+        $definitions = $category?->definitions()->get() ?? collect();
         $rules['attributes'] = $definitions->isEmpty()
             ? ['nullable', 'array', 'max:0']
             : ['nullable', 'array:'.$definitions->pluck('id')->implode(',')];
@@ -67,6 +69,47 @@ class SaveListingRequest extends FormRequest
             $rules['attributes.'.$definition->id] = [$definition->required ? 'required' : 'nullable', ...$valueRules];
         }
 
+        if ($category?->slug !== HouseRental::CATEGORY || $this->input('transaction_type') !== 'rental') {
+            return $rules + ['rental_details' => ['prohibited'], 'rental_contacts' => ['prohibited']];
+        }
+
+        $fields = array_merge(...array_values(HouseRental::GROUPS));
+        $rules['rental_details'] = ['nullable', 'array:'.implode(',', array_keys($fields))];
+        foreach ($fields as $key => [$label, $type]) {
+            $rules["rental_details.$key"] = ['nullable', ...(is_array($type) ? [Rule::in($type)] : match ($type) {
+                'count' => ['integer', 'between:0,999'],
+                'money' => ['integer', 'between:0,999999999999'],
+                'percent' => ['numeric', 'decimal:0,2', 'between:0,100'],
+                default => ['string', 'max:200'],
+            })];
+        }
+
+        $rules['rental_contacts'] = ['nullable', 'array:phone_1,phone_2,phone_3,whatsapp,consent'];
+        foreach (['phone_1', 'phone_2', 'phone_3', 'whatsapp'] as $field) {
+            $rules["rental_contacts.$field"] = ['nullable', 'string', HouseRental::PHONE_RULE];
+        }
+        if ($this->anyFilled(['rental_contacts.phone_1', 'rental_contacts.phone_2', 'rental_contacts.phone_3', 'rental_contacts.whatsapp'])) {
+            $rules['rental_contacts.consent'] = ['accepted'];
+        }
+
         return $rules;
+    }
+
+    public function attributes(): array
+    {
+        $labels = [];
+        foreach (HouseRental::GROUPS as $group => $fields) {
+            foreach ($fields as $key => [$label]) {
+                $labels["rental_details.$key"] = "$label ($group)";
+            }
+        }
+
+        return $labels + [
+            'rental_contacts.phone_1' => 'téléphone 1',
+            'rental_contacts.phone_2' => 'téléphone 2',
+            'rental_contacts.phone_3' => 'téléphone 3',
+            'rental_contacts.whatsapp' => 'numéro WhatsApp',
+            'rental_contacts.consent' => 'autorisation de contact',
+        ];
     }
 }

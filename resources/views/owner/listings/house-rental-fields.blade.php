@@ -1,0 +1,48 @@
+<fieldset x-show="houseRental" x-bind:disabled="!houseRental" class="min-w-0 space-y-3">
+    <legend class="text-lg font-bold tracking-tight">Détails de la location</legend>
+    @foreach (\App\Models\HouseRental::GROUPS as $group => $fields)
+        @php($hasGroupError = collect(array_keys($fields))->contains(fn ($key) => $errors->has('rental_details.'.$key)))
+        <details @if ($loop->first || $hasGroupError) open @endif class="rounded-xl border border-market-line bg-market-paper/50">
+            <summary class="cursor-pointer px-4 py-3 text-sm font-bold">{{ $group }}</summary>
+            <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+                @foreach ($fields as $key => [$label, $type])
+                    @php($value = old('rental_details.'.$key, $listing->rental_details[$key] ?? null))
+                    <label class="grid min-w-0 gap-1.5 text-sm font-semibold" for="rental-{{ $key }}">
+                        {{ $label }}@if ($type === 'money') ({{ $key === 'visit_fee' ? 'FCFA / visite' : 'FCFA' }}) @elseif ($type === 'percent') (%) @endif
+                        @if (is_array($type))
+                            <select id="rental-{{ $key }}" name="rental_details[{{ $key }}]" class="market-input">
+                                <option value="">Choisir</option>
+                                @foreach ($type as $option)
+                                    <option @selected($value === $option)>{{ $option }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <input id="rental-{{ $key }}" name="rental_details[{{ $key }}]" value="{{ is_scalar($value) ? $value : '' }}" class="market-input"
+                                @if ($type === 'text') type="text" maxlength="200"
+                                @else type="number" min="0" max="{{ match ($type) { 'percent' => 100, 'count' => 999, default => 999999999999 } }}" step="{{ $type === 'percent' ? '0.01' : '1' }}"
+                                @endif>
+                        @endif
+                    </label>
+                @endforeach
+            </div>
+        </details>
+    @endforeach
+    @unless ($collecting)
+        @php($hasContacts = $listing->rental_phones || $whatsappNumber)
+        <details @if ($hasContacts || $errors->has('rental_contacts.*') || old('rental_contacts.consent')) open @endif class="rounded-xl border border-market-line bg-market-paper/50">
+            <summary class="cursor-pointer px-4 py-3 text-sm font-bold">Téléphones et WhatsApp</summary>
+            <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+                @foreach (['phone_1' => 'Téléphone 1', 'phone_2' => 'Téléphone 2', 'phone_3' => 'Téléphone 3', 'whatsapp' => 'Numéro WhatsApp'] as $key => $label)
+                    @php($number = old('rental_contacts.'.$key, $key === 'whatsapp' ? $whatsappNumber : ($listing->rental_phones[$key] ?? null)))
+                    <label class="grid min-w-0 gap-1.5 text-sm font-semibold" for="rental-{{ $key }}">{{ $label }}
+                        <input id="rental-{{ $key }}" name="rental_contacts[{{ $key }}]" value="{{ is_scalar($number) ? $number : '' }}" type="tel" autocomplete="off" maxlength="16" placeholder="+241…" class="market-input">
+                    </label>
+                @endforeach
+                <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" name="rental_contacts[consent]" value="1" class="mt-1" @checked(old('rental_contacts.consent', ! $errors->any() && $hasContacts))>
+                    J’autorise l’affichage des téléphones et le contact WhatsApp via cette annonce.
+                </label>
+            </div>
+        </details>
+    @endunless
+</fieldset>

@@ -3,14 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable(['title', 'description', 'category_id', 'location_id', 'transaction_type', 'price', 'negotiable'])]
+#[Hidden(['rental_phones'])]
 class Listing extends Model
 {
     public const TYPES = [
@@ -25,6 +28,8 @@ class Listing extends Model
         return [
             'negotiable' => 'boolean',
             'price' => 'integer',
+            'rental_details' => 'array',
+            'rental_phones' => 'encrypted:array',
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
             'last_verified_at' => 'datetime',
@@ -39,6 +44,16 @@ class Listing extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function favorites(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'favorites');
     }
 
     public function location(): BelongsTo
@@ -83,5 +98,10 @@ class Listing extends Model
             $this->price === null => 'Prix sur demande',
             default => number_format($this->price, 0, ',', ' ').' '.($this->currency === 'XAF' ? 'FCFA' : $this->currency),
         };
+    }
+
+    public function isHouseRental(): bool
+    {
+        return $this->transaction_type === 'rental' && $this->category->slug === HouseRental::CATEGORY;
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Listing;
 use App\Services\SaveListing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -63,9 +64,27 @@ class CollectionController extends Controller
 
     public function show(CollectionRecord $record)
     {
+        $record->load('listing.images', 'listing.category', 'listing.location.parent', 'listing.values.definition', 'authorization', 'claims.claimant');
+
         return response()->view('collection.review', [
-            'record' => $record->load('listing.images', 'listing.category', 'listing.location.parent', 'listing.values.definition', 'authorization', 'claims.claimant'),
+            'record' => $record,
+            'hasProof' => $record->authorization !== null && DB::table('owner_authorization_proofs')
+                ->where('owner_authorization_id', $record->authorization->id)->exists(),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function proof(CollectionRecord $record)
+    {
+        $authorization = $record->authorization()->firstOrFail();
+        $proof = DB::table('owner_authorization_proofs')
+            ->where('owner_authorization_id', $authorization->id)->first();
+        abort_if($proof === null, 404);
+
+        return response(Crypt::decryptString($proof->contents), 200, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="autorisation.'.$proof->extension.'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function photo(CollectionRecord $record, string $image)
@@ -87,6 +106,7 @@ class CollectionController extends Controller
         abort_if($record->collector_id === $request->user()->id, 403);
         $data = $request->validate([
             'proof_reference' => ['required', 'string', 'max:500'],
+            'proof_file' => ['nullable', 'file', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:2048'],
             'agreed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'channel' => ['required', Rule::in(['field', 'call', 'whatsapp', 'email', 'other'])],
             'text_allowed' => ['accepted'],
@@ -98,10 +118,22 @@ class CollectionController extends Controller
             abort_unless($record->status === 'pending', 409);
             $listing = Listing::lockForUpdate()->findOrFail($record->listing_id);
             $images = $listing->images()->pluck('reference')->all();
-            $record->authorization()->create(Arr::only($data, ['proof_reference', 'agreed_on', 'channel']) + [
+            $authorization = $record->authorization()->create(Arr::only($data, ['proof_reference', 'agreed_on', 'channel']) + [
                 'reviewer_id' => $request->user()->id,
                 'scope' => ['text' => true, 'media' => $images],
             ]);
+            if ($file = $request->file('proof_file')) {
+                $extension = match ($file->getMimeType()) {
+                    'application/pdf' => 'pdf',
+                    'image/jpeg' => 'jpg',
+                    'image/png' => 'png',
+                };
+                DB::table('owner_authorization_proofs')->insert([
+                    'owner_authorization_id' => $authorization->id,
+                    'extension' => $extension,
+                    'contents' => Crypt::encryptString($file->get()),
+                ]);
+            }
             $record->forceFill(['status' => 'published'])->save();
             $listing->forceFill([
                 'status' => 'published',

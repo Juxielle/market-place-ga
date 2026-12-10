@@ -10,6 +10,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['parent_id', 'country', 'slug', 'name', 'active'])]
 class Location extends Model
 {
+    public static function ensureOzangue(): void
+    {
+        $libreville = self::where('country', 'GA')->where('slug', 'libreville')->whereNull('parent_id')->first();
+
+        if ($libreville) {
+            self::firstOrCreate(
+                ['country' => 'GA', 'slug' => 'ozangue'],
+                ['name' => 'Ozangué', 'parent_id' => $libreville->id],
+            );
+        }
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class);

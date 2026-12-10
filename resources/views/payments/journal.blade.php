@@ -1,24 +1,43 @@
 <x-layout title="Journal du paiement">
-    <a class="underline" href="{{ route('monetization.index', ['section' => 'payments']) }}">Retour aux paiements</a>
-    <h1 class="mt-4 text-3xl font-semibold">Journal du paiement</h1>
-    <p class="mt-3 break-all">{{ $payment->reference }} · {{ $payment->provider }} · {{ $payment->offer['name'] }}</p>
-    <p>{{ $payment->amount }} {{ $payment->currency }} · {{ $payment->status }}</p>
-    <h2 class="mt-6 text-xl font-semibold">Confirmations signées</h2>
-    <ul class="divide-y">
-        @forelse ($events as $event)
-            <li class="break-all py-2">{{ $event->created_at }} · {{ match ($event->type) { 'paid' => 'Paiement reçu', 'failed' => 'Échec', 'refunded' => 'Remboursement' } }} · {{ $event->event_id }}</li>
-        @empty
-            <li>Aucun événement.</li>
-        @endforelse
-    </ul>
-    {{ $events->links() }}
-    <h2 class="mt-6 text-xl font-semibold">Décisions internes</h2>
-    <ul class="divide-y">
-        @forelse ($decisions as $decision)
-            @php($details = json_decode($decision->details, true))
-            <li class="py-2">{{ $decision->created_at }} · {{ $details['amount'] }} {{ $payment->currency }} · {{ $details['reason'] }}</li>
-        @empty
-            <li>Aucune intervention.</li>
-        @endforelse
-    </ul>
+    <x-breadcrumb :items="[
+        ['label' => 'Monétisation', 'url' => route('monetization.index', ['section' => 'payments'])],
+        ['label' => 'Journal du paiement'],
+    ]" />
+
+    <x-page-header eyebrow="Administration" title="Journal du paiement" :description="$payment->reference.' · '.$payment->provider.' · '.$payment->offer['name']">
+        <span class="market-chip"><x-icon name="cash" class="size-4" /> {{ $payment->amount }} {{ $payment->currency }} · {{ $payment->status }}</span>
+    </x-page-header>
+
+    <div class="grid gap-6">
+        <x-panel title="Confirmations signées" :padding="'p-0'">
+            <ul class="divide-y divide-market-line">
+                @forelse ($events as $event)
+                    <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-sm">
+                        <span class="font-semibold">{{ match ($event->type) { 'paid' => 'Paiement reçu', 'failed' => 'Échec', 'refunded' => 'Remboursement' } }}</span>
+                        <span class="text-market-muted">{{ $event->created_at }}</span>
+                        <span class="w-full break-all font-mono text-xs text-market-muted sm:w-auto">{{ $event->event_id }}</span>
+                    </li>
+                @empty
+                    <li class="px-5 py-6 text-sm text-market-muted">Aucun événement.</li>
+                @endforelse
+            </ul>
+            @if ($events->hasPages())
+                <div class="border-t border-market-line px-5 py-4">{{ $events->links() }}</div>
+            @endif
+        </x-panel>
+
+        <x-panel title="Décisions internes" :padding="'p-0'">
+            <ul class="divide-y divide-market-line">
+                @forelse ($decisions as $decision)
+                    @php($details = json_decode($decision->details, true))
+                    <li class="px-5 py-3.5 text-sm">
+                        <p class="font-semibold">{{ $details['amount'] }} {{ $payment->currency }} · {{ $details['reason'] }}</p>
+                        <p class="mt-1 text-market-muted">{{ $decision->created_at }}</p>
+                    </li>
+                @empty
+                    <li class="px-5 py-6 text-sm text-market-muted">Aucune intervention.</li>
+                @endforelse
+            </ul>
+        </x-panel>
+    </div>
 </x-layout>

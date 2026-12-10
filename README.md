@@ -25,7 +25,7 @@ php artisan serve
 Créer un compte et vérifier son e-mail. Depuis un terminal de confiance, attribuer le rôle administrateur avec `php artisan marketplace:grant-admin adresse@example.com`. L’espace réservé est accessible via /administration.
 
 
-Le seeder standard installe les catégories, les attributs et les communes de lancement. Pour charger les 24 annonces fictives illustrées sur une base de développement, exécuter :
+Le seeder standard installe les catégories, les attributs et les communes de lancement. Pour charger les 25 annonces fictives illustrées sur une base de développement, dont le studio à louer à Ozangué, exécuter :
 
 ```powershell
 php artisan db:seed --class=DemoCatalogSeeder

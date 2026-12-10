@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveListingRequest;
 use App\Models\Category;
 use App\Models\Listing;
+use App\Models\ListingContact;
 use App\Models\Location;
 use App\Services\SaveListing;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class OwnerListingController extends Controller
                     'contacts_count' => DB::table('contact_events')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id')->where('channel', 'whatsapp'),
                     'conversations_count' => DB::table('conversations')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id')->whereColumn('seller_id', 'listings.owner_id'),
                 ])->withExists(['collectionRecord as withdrawn' => fn ($query) => $query->where('status', 'withdrawn')])
+                ->with('cover')
                 ->latest('updated_at')->orderByDesc('id')->paginate(20),
         ]);
     }
@@ -69,6 +71,9 @@ class OwnerListingController extends Controller
         return view('owner.listings.form', [
             'listing' => $listing,
             'collecting' => $collecting,
+            'whatsappNumber' => $listing->exists
+                ? ListingContact::whereKey($listing->id)->where('authorized_by', $listing->owner_id)->first()?->whatsapp_number
+                : null,
             'categoryGroups' => Category::whereNull('parent_id')->where('active', true)
                 ->with(['children' => fn ($query) => $query->where('active', true)->whereDoesntHave('children')
                     ->with('definitions')->orderBy('name')])->orderBy('name')->get(),
