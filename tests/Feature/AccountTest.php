@@ -59,10 +59,31 @@ class AccountTest extends TestCase
 
         $user = User::factory()->create();
         $user->roles()->attach(Role::where('code', 'member')->firstOrFail());
-        $this->actingAs($user)->get(route('backoffice'))->assertForbidden();
+        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+        $this->get(route('backoffice'))->assertForbidden();
+        $this->get(route('administration.overview'))->assertForbidden();
 
         $user->roles()->attach(Role::where('code', 'collector')->firstOrFail());
         $this->get(route('backoffice'))->assertOk();
+        $this->get(route('dashboard'))->assertForbidden();
+    }
+
+    public function test_staff_login_lands_in_the_backoffice(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('Test-local-2026!')]);
+        $user->roles()->attach(Role::where('code', 'collector')->firstOrFail());
+
+        $this->withSession(['url.intended' => route('favorites.index')])
+            ->post(route('login'), [
+                'email' => $user->email,
+                'password' => 'Test-local-2026!',
+            ])->assertRedirect(route('backoffice'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('dashboard'))->assertForbidden();
+        $this->get(route('favorites.index'))->assertForbidden();
+        $this->get(route('owner.listings.index'))->assertForbidden();
+        $this->get(route('messages.index'))->assertForbidden();
     }
 
     public function test_admin_can_be_provisioned_only_for_a_verified_account(): void

@@ -51,11 +51,11 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::view('/verification', 'account.verify')->name('verification.notice');
     Route::get('/verification/{id}/{hash}', [AccountController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('/verification', [AccountController::class, 'resend'])->middleware('throttle:3,1')->name('verification.send');
-    Route::view('/mon-compte', 'account.dashboard')->middleware('verified')->name('dashboard');
+    Route::get('/mon-compte', [AccountController::class, 'dashboard'])->middleware(['verified', 'client.account'])->name('dashboard');
     Route::view('/administration', 'account.backoffice')->middleware(['verified', 'can:access-backoffice'])->name('backoffice');
 });
 
-Route::middleware(['auth', 'auth.session', 'verified'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'verified', 'client.account'])->group(function () {
     Route::get('/mon-compte/offres', [PaymentController::class, 'index'])->name('payments.index');
     Route::post('/mon-compte/paiements', [PaymentController::class, 'checkout'])->middleware('throttle:15,1')->name('payments.checkout');
     Route::get('/mon-compte/paiements/{payment:reference}', [PaymentController::class, 'show'])->whereUlid('payment')->name('payments.show');
@@ -91,7 +91,7 @@ Route::middleware(['auth', 'auth.session', 'verified', 'can:moderate-reports'])-
         ->whereNumber('report')->middleware('throttle:30,1')->name('moderation.reports.decide');
 });
 
-Route::middleware(['auth', 'auth.session'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'client.account'])->group(function () {
     Route::get('/mon-compte/recours', [ContentModerationController::class, 'appeals'])->name('appeals.index');
     Route::post('/mon-compte/recours/{report}', [ContentModerationController::class, 'appeal'])->whereNumber('report')->middleware('throttle:8,1')->name('appeals.store');
 });
@@ -123,7 +123,7 @@ Route::middleware(['auth', 'auth.session', 'verified', 'can:access-collection'])
         });
     });
 
-Route::middleware(['auth', 'auth.session', 'verified'])->prefix('mon-compte/annonces')->name('owner.listings.')->group(function () {
+Route::middleware(['auth', 'auth.session', 'verified', 'client.account'])->prefix('mon-compte/annonces')->name('owner.listings.')->group(function () {
     Route::get('/robots.txt', [DiscoveryController::class, 'robots'])->name('discovery.robots');
     Route::get('/sitemap.xml', [DiscoveryController::class, 'sitemap'])->name('discovery.sitemap');
     Route::get('/sitemap/{kind}/{page}.xml', [DiscoveryController::class, 'sitemap'])
@@ -140,7 +140,7 @@ Route::middleware(['auth', 'auth.session', 'verified'])->prefix('mon-compte/anno
 Route::post('/annonces/{listing:reference}/whatsapp', [ListingContactController::class, 'redirect'])
     ->middleware('throttle:15,1')->name('catalog.whatsapp');
 
-Route::middleware(['auth', 'auth.session', 'verified'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'verified', 'client.account'])->group(function () {
     Route::post('/annonces/{listing:reference}/signaler', [ContentModerationController::class, 'report'])->middleware('throttle:8,1')->name('content.report');
     Route::post('/annonces/{listing:reference}/revendiquer', [ListingClaimController::class, 'store'])->middleware('throttle:6,1')->name('collection.claim');
     Route::get('/mon-compte/favoris', [FavoriteController::class, 'index'])->name('favorites.index');

@@ -1,4 +1,9 @@
 <x-layout title="Monétisation">
+    <x-breadcrumb :items="[
+        ['label' => 'Administration', 'url' => route('backoffice')],
+        ['label' => 'Monétisation'],
+    ]" />
+
     <x-page-header eyebrow="Administration" title="Monétisation" description="Gérez les offres, les campagnes publicitaires et les paiements de la plateforme.">
         <nav aria-label="Sections de monétisation" class="flex flex-wrap gap-2">
             @foreach (['plans' => 'Offres', 'campaigns' => 'Publicités', 'payments' => 'Paiements'] as $key => $label)

@@ -211,7 +211,7 @@
                     </div>
                 </section>
 
-                @if (auth()->user()?->hasVerifiedEmail() && auth()->id() !== $listing->owner_id)
+                @if (auth()->user()?->hasVerifiedEmail() && auth()->id() !== $listing->owner_id && ! auth()->user()?->can('access-backoffice'))
                     <details class="rounded-2xl border border-market-line bg-white p-4">
                         <summary class="cursor-pointer text-sm font-semibold text-market-muted hover:text-market-green">Signaler cette annonce</summary>
                         @include('moderation.errors')
@@ -276,26 +276,28 @@
                                 </form>
                             @endif
                             @auth
-                                @if ($listing->owner_id && auth()->id() !== $listing->owner_id)
-                                    <form method="post" action="{{ route('messages.start', $listing->reference) }}">
+                                @cannot('access-backoffice')
+                                    @if ($listing->owner_id && auth()->id() !== $listing->owner_id)
+                                        <form method="post" action="{{ route('messages.start', $listing->reference) }}">
+                                            @csrf
+                                            <x-button type="submit"><x-icon name="chat" class="size-5" /> Envoyer un message</x-button>
+                                        </form>
+                                    @endif
+                                    @if ($claimable && auth()->user()->hasVerifiedEmail())
+                                        <form method="post" action="{{ route('collection.claim', $listing->reference) }}">
+                                            @csrf
+                                            <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">Revendiquer cette annonce</button>
+                                        </form>
+                                    @endif
+                                    <form method="post" action="{{ route($favorite ? 'favorites.destroy' : 'favorites.store', $listing->reference) }}">
                                         @csrf
-                                        <x-button type="submit"><x-icon name="chat" class="size-5" /> Envoyer un message</x-button>
+                                        @method($favorite ? 'DELETE' : 'PUT')
+                                        <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">
+                                            <x-icon :name="$favorite ? 'heart-filled' : 'heart'" class="size-4 {{ $favorite ? 'text-rose-600' : '' }}" />
+                                            {{ $favorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
+                                        </button>
                                     </form>
-                                @endif
-                                @if ($claimable && auth()->user()->hasVerifiedEmail())
-                                    <form method="post" action="{{ route('collection.claim', $listing->reference) }}">
-                                        @csrf
-                                        <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">Revendiquer cette annonce</button>
-                                    </form>
-                                @endif
-                                <form method="post" action="{{ route($favorite ? 'favorites.destroy' : 'favorites.store', $listing->reference) }}">
-                                    @csrf
-                                    @method($favorite ? 'DELETE' : 'PUT')
-                                    <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">
-                                        <x-icon :name="$favorite ? 'heart-filled' : 'heart'" class="size-4 {{ $favorite ? 'text-rose-600' : '' }}" />
-                                        {{ $favorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
-                                    </button>
-                                </form>
+                                @endcannot
                             @else
                                 @if ($listing->owner_id || $hasContact)
                                     <a class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper" href="{{ route('login') }}">

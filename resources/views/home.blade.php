@@ -147,7 +147,11 @@
                 <p class="market-eyebrow">Simple et local</p>
                 <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Publier, échanger, conclure.</h2>
                 <p class="mt-2 max-w-md text-sm leading-6 text-market-muted">Un parcours pensé pour le mobile, avec des contacts directs et des annonces suivies par l’équipe.</p>
-                <a href="{{ auth()->check() ? route('owner.listings.create') : route('register') }}" class="market-action mt-5">Déposer une annonce <x-icon name="arrow-right" class="ml-2 size-4" /></a>
+                @can('access-backoffice')
+                    <a href="{{ route('backoffice') }}" class="market-action mt-5">Accéder à l’administration <x-icon name="arrow-right" class="ml-2 size-4" /></a>
+                @else
+                    <a href="{{ auth()->check() ? route('owner.listings.create') : route('register') }}" class="market-action mt-5">Déposer une annonce <x-icon name="arrow-right" class="ml-2 size-4" /></a>
+                @endcan
             </div>
             <ol class="grid gap-3 sm:grid-cols-3">
                 <li class="rounded-2xl bg-market-paper p-4">
@@ -175,6 +179,8 @@
             <h2 class="mt-1 text-2xl font-bold tracking-tight">Développez votre activité avec une vitrine dédiée.</h2>
             <p class="mt-1 text-sm text-emerald-50/80">Présentez vos services, votre zone d’intervention et toutes vos annonces au même endroit.</p>
         </div>
-        <a href="{{ auth()->check() ? route('professionals.edit') : route('register') }}" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-market-gold px-5 text-sm font-bold text-market-ink hover:bg-white">Créer ma vitrine <x-icon name="arrow-right" class="size-4" /></a>
+        @cannot('access-backoffice')
+            <a href="{{ auth()->check() ? route('professionals.edit') : route('register') }}" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-market-gold px-5 text-sm font-bold text-market-ink hover:bg-white">Créer ma vitrine <x-icon name="arrow-right" class="size-4" /></a>
+        @endcannot
     </section>
 </x-layout>

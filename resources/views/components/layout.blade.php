@@ -56,7 +56,7 @@
                 <nav aria-label="Navigation principale" class="ml-auto hidden items-center gap-1 md:flex">
                     <a href="{{ route('catalog.index') }}" @if (request()->routeIs('catalog.*')) aria-current="page" @endif class="market-nav-link px-3 py-2">Annonces</a>
                     <a href="{{ route('professionals.index') }}" @if (request()->routeIs('professionals.index', 'professionals.show')) aria-current="page" @endif class="market-nav-link px-3 py-2">Professionnels</a>
-                    @if (auth()->user()?->hasVerifiedEmail())
+                    @if (auth()->user()?->hasVerifiedEmail() && ! auth()->user()?->can('access-backoffice'))
                         <a href="{{ route('messages.index') }}" @if (request()->routeIs('messages.*')) aria-current="page" @endif class="market-nav-link px-3 py-2">Messages</a>
                     @endif
                 </nav>
@@ -68,10 +68,17 @@
                     </button>
 
                     @auth
-                        <a href="{{ route('dashboard') }}" class="hidden size-10 place-items-center rounded-full bg-market-sand text-sm font-bold text-market-green hover:bg-market-gold sm:grid" title="Mon compte">
-                            <span aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
-                            <span class="sr-only">Mon compte</span>
-                        </a>
+                        @can('access-backoffice')
+                            <a href="{{ route('backoffice') }}" class="hidden size-10 place-items-center rounded-full bg-market-sand text-sm font-bold text-market-green hover:bg-market-gold sm:grid" title="Administration">
+                                <span aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                                <span class="sr-only">Administration</span>
+                            </a>
+                        @else
+                            <a href="{{ route('dashboard') }}" class="hidden size-10 place-items-center rounded-full bg-market-sand text-sm font-bold text-market-green hover:bg-market-gold sm:grid" title="Mon compte">
+                                <span aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                                <span class="sr-only">Mon compte</span>
+                            </a>
+                        @endcan
                         @can('access-backoffice')
                             @if (auth()->user()->hasVerifiedEmail())
                                 <a href="{{ route('backoffice') }}" class="market-nav-link hidden px-2 py-2 text-sm xl:inline-flex">Administration</a>
@@ -81,10 +88,12 @@
                         <a href="{{ route('login') }}" class="market-nav-link hidden px-3 py-2 text-sm sm:inline-flex">Connexion</a>
                     @endauth
 
-                    <a href="{{ auth()->check() ? route('owner.listings.create') : route('register') }}" class="market-action">
-                        <span class="hidden sm:inline">Déposer une annonce</span>
-                        <span class="sm:hidden">Déposer</span>
-                    </a>
+                    @cannot('access-backoffice')
+                        <a href="{{ auth()->check() ? route('owner.listings.create') : route('register') }}" class="market-action">
+                            <span class="hidden sm:inline">Déposer une annonce</span>
+                            <span class="sm:hidden">Déposer</span>
+                        </a>
+                    @endcannot
 
                     <button type="button" @click="menu = ! menu" class="grid size-10 place-items-center rounded-full text-market-ink hover:bg-market-sand md:hidden" :aria-expanded="menu" aria-controls="mobile-menu">
                         <span class="sr-only">Ouvrir le menu</span>
@@ -106,13 +115,12 @@
                     <li><a href="{{ route('catalog.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="search" class="size-4 text-market-muted" /> Toutes les annonces</a></li>
                     <li><a href="{{ route('professionals.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="briefcase" class="size-4 text-market-muted" /> Professionnels</a></li>
                     @auth
-                        <li><a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="user" class="size-4 text-market-muted" /> Mon compte</a></li>
-                        @if (auth()->user()->hasVerifiedEmail())
-                            <li><a href="{{ route('messages.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="chat" class="size-4 text-market-muted" /> Messages</a></li>
-                        @endif
                         @can('access-backoffice')
+                            <li><a href="{{ route('backoffice') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="shield-check" class="size-4 text-market-muted" /> Administration</a></li>
+                        @else
+                            <li><a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="user" class="size-4 text-market-muted" /> Mon compte</a></li>
                             @if (auth()->user()->hasVerifiedEmail())
-                                <li><a href="{{ route('backoffice') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="shield-check" class="size-4 text-market-muted" /> Administration</a></li>
+                                <li><a href="{{ route('messages.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-market-paper"><x-icon name="chat" class="size-4 text-market-muted" /> Messages</a></li>
                             @endif
                         @endcan
                         <li>
@@ -180,10 +188,15 @@
                 <div>
                     <h2 class="market-label">Publier et vendre</h2>
                     <ul class="mt-3 grid gap-2 text-sm text-stone-700">
-                        <li><a href="{{ auth()->check() ? route('owner.listings.create') : route('register') }}" class="hover:text-market-green hover:underline">Déposer une annonce</a></li>
-                        <li><a href="{{ auth()->check() ? route('professionals.edit') : route('register') }}" class="hover:text-market-green hover:underline">Créer une vitrine</a></li>
-                        <li><a href="{{ route('professionals.index') }}" class="hover:text-market-green hover:underline">Annuaire des professionnels</a></li>
-                        <li><a href="{{ route('payments.index') }}" class="hover:text-market-green hover:underline">Promouvoir une annonce</a></li>
+                        @can('access-backoffice')
+                            <li><a href="{{ route('backoffice') }}" class="hover:text-market-green hover:underline">Administration</a></li>
+                            <li><a href="{{ route('professionals.index') }}" class="hover:text-market-green hover:underline">Annuaire des professionnels</a></li>
+                        @else
+                            <li><a href="{{ auth()->check() ? route('owner.listings.create') : route('register') }}" class="hover:text-market-green hover:underline">Déposer une annonce</a></li>
+                            <li><a href="{{ auth()->check() ? route('professionals.edit') : route('register') }}" class="hover:text-market-green hover:underline">Créer une vitrine</a></li>
+                            <li><a href="{{ route('professionals.index') }}" class="hover:text-market-green hover:underline">Annuaire des professionnels</a></li>
+                            <li><a href="{{ route('payments.index') }}" class="hover:text-market-green hover:underline">Promouvoir une annonce</a></li>
+                        @endcan
                     </ul>
                 </div>
                 <div>

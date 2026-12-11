@@ -38,7 +38,7 @@ class MonetizationTest extends TestCase
         ]);
         $plan = PromotionPlan::where('code', 'boost')->firstOrFail();
         $data = ['plan' => $plan->id, 'listing' => $listing->id, 'request_key' => (string) Str::uuid()];
-        $this->actingAs($admin)->post(route('payments.checkout'), $data)->assertNotFound();
+        $this->actingAs($admin)->post(route('payments.checkout'), $data)->assertForbidden();
         $this->actingAs($owner)->get(route('payments.index'))->assertOk()->assertSee('Mettre une annonce en avant');
         $this->post(route('payments.checkout'), $data)->assertRedirect();
         $payment = PaymentTransaction::firstOrFail();

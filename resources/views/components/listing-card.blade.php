@@ -39,13 +39,15 @@
                 </div>
 
                 @auth
-                    <form method="post" action="{{ route($isFavorite ? 'favorites.destroy' : 'favorites.store', $listing->reference) }}" class="pointer-events-auto">
-                        @csrf
-                        @method($isFavorite ? 'DELETE' : 'PUT')
-                        <button type="submit" class="grid size-9 place-items-center rounded-full bg-white/90 text-market-ink shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white" aria-label="{{ $isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}" title="{{ $isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}">
-                            <x-icon :name="$isFavorite ? 'heart-filled' : 'heart'" class="size-5 {{ $isFavorite ? 'text-rose-600' : '' }}" />
-                        </button>
-                    </form>
+                    @cannot('access-backoffice')
+                        <form method="post" action="{{ route($isFavorite ? 'favorites.destroy' : 'favorites.store', $listing->reference) }}" class="pointer-events-auto">
+                            @csrf
+                            @method($isFavorite ? 'DELETE' : 'PUT')
+                            <button type="submit" class="grid size-9 place-items-center rounded-full bg-white/90 text-market-ink shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white" aria-label="{{ $isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}" title="{{ $isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}">
+                                <x-icon :name="$isFavorite ? 'heart-filled' : 'heart'" class="size-5 {{ $isFavorite ? 'text-rose-600' : '' }}" />
+                            </button>
+                        </form>
+                    @endcannot
                 @else
                     <a href="{{ route('login') }}" class="pointer-events-auto grid size-9 place-items-center rounded-full bg-white/90 text-market-ink shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white" aria-label="Se connecter pour ajouter aux favoris" title="Se connecter pour ajouter aux favoris">
                         <x-icon name="heart" class="size-5" />

@@ -26,9 +26,6 @@
         <x-destination-card :href="route('professionals.edit')" title="Ma vitrine professionnelle" description="Présenter votre activité, vos coordonnées et vos annonces." icon="briefcase" />
         <x-destination-card :href="route('payments.index')" title="Promotions et abonnements" description="Consulter les offres disponibles et l’historique de vos paiements." icon="cash" />
         <x-destination-card :href="route('appeals.index')" title="Décisions et recours" description="Consulter les décisions qui vous concernent et suivre vos recours." icon="shield-check" />
-        @can('access-backoffice')
-            <x-destination-card :href="route('backoffice')" title="Accéder à l’administration" description="Ouvrir les outils accessibles à votre rôle." icon="grid" />
-        @endcan
     </div>
 
     @if (config('session.driver') === 'database')

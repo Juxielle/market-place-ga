@@ -30,7 +30,7 @@
                         <p class="mt-1 flex items-center gap-1.5 text-sm text-market-muted"><x-icon name="map-pin" class="size-4 text-market-green" /> Zone d’intervention · {{ $profile->location->name }}</p>
                     </div>
                 </div>
-                @if (auth()->id() === $profile->user_id)
+                @if (auth()->id() === $profile->user_id && ! auth()->user()->can('access-backoffice'))
                     <a class="market-chip" href="{{ route('professionals.edit') }}"><x-icon name="wrench" class="size-4" /> Modifier ma vitrine</a>
                 @endif
             </div>

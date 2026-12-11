@@ -1,4 +1,9 @@
 <x-layout title="Signalements et recours">
+    <x-breadcrumb :items="[
+        ['label' => 'Administration', 'url' => route('backoffice')],
+        ['label' => 'Signalements et recours'],
+    ]" />
+
     <x-page-header eyebrow="Modération" title="Signalements et recours" description="Traitez les signalements d’annonces et de comptes, puis les recours déposés." />
 
     @include('moderation.errors')

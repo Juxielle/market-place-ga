@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureClientAccount;
 use App\Http\Middleware\ResponseSecurity;
 use App\Http\Middleware\RestrictSuspendedAccount;
 use Illuminate\Foundation\Application;
@@ -14,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'client.account' => EnsureClientAccount::class,
+        ]);
         $middleware->prepend(ResponseSecurity::class);
         $middleware->web(append: [RestrictSuspendedAccount::class]);
     })

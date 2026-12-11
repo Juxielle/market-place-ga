@@ -77,6 +77,7 @@ class AdministrationTest extends TestCase
         $this->seed(CatalogSeeder::class);
         Storage::fake('local');
         $user = User::factory()->create();
+        $seller = User::factory()->create();
         $admin = $this->staff('admin');
         $category = Category::whereNull('parent_id')->firstOrFail();
         $data = ['name' => 'Sous-catégorie de recette', 'slug' => 'reference-recette', 'active' => 1, 'parent_id' => $category->id];
@@ -99,13 +100,13 @@ class AdministrationTest extends TestCase
         $this->assertDatabaseHas('locations', ['slug' => 'quartier-recette', 'parent_id' => $commune->id]);
 
         $profile = ProfessionalProfile::forceCreate([
-            'user_id' => $user->id, 'reference' => (string) Str::ulid(), 'name' => 'Vitrine de recette',
+            'user_id' => $seller->id, 'reference' => (string) Str::ulid(), 'name' => 'Vitrine de recette',
             'description' => 'Vitrine fictive de démonstration.',
             'location_id' => Location::where('slug', 'libreville')->value('id'), 'verified_at' => now(),
         ]);
         $logo = route('professionals.logo', $profile->reference);
         $this->get($logo)->assertNotFound();
-        $this->actingAs($user)->post(route('professionals.logo.save'), ['logo' => UploadedFile::fake()->image('logo.png', 200, 200)])
+        $this->actingAs($seller)->post(route('professionals.logo.save'), ['logo' => UploadedFile::fake()->image('logo.png', 200, 200)])
             ->assertSessionHasNoErrors();
         $this->assertNull($profile->fresh()->verified_at);
         $this->get($logo)->assertOk()->assertHeader('Content-Type', 'image/webp');

@@ -52,12 +52,7 @@
         </nav>
 
         <div class="border-t border-market-line p-2">
-            @if ($admin)
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-market-paper hover:text-market-green">
-                    <x-icon name="arrow-left" class="size-4 shrink-0 text-market-muted" />
-                    Retour à mon compte
-                </a>
-            @else
+            @if (! $admin)
                 @can('access-backoffice')
                     <a href="{{ route('backoffice') }}" class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-market-paper hover:text-market-green">
                         <x-icon name="shield-check" class="size-4 shrink-0 text-market-muted" />

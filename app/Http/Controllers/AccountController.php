@@ -44,7 +44,17 @@ class AccountController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->user()->can('access-backoffice')) {
+            return redirect()->route('backoffice');
+        }
+
         return redirect()->intended(route('dashboard'));
+    }
+
+    public function dashboard()
+    {
+        return response()->view('account.dashboard')
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function logout(Request $request): RedirectResponse

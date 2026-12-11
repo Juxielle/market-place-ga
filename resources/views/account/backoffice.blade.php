@@ -10,7 +10,7 @@
                     <p class="mt-1 text-white/80">Connecté en tant que {{ auth()->user()->name }}.</p>
                 </div>
             </div>
-            <a class="market-action market-action-light" href="{{ route('dashboard') }}"><x-icon name="arrow-left" class="size-4" /> Retour à mon compte</a>
+            <a class="market-action market-action-light" href="{{ route('catalog.index') }}"><x-icon name="search" class="size-4" /> Explorer le catalogue</a>
         </div>
     </header>
 
