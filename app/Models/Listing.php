@@ -100,6 +100,11 @@ class Listing extends Model
         };
     }
 
+    public function detailProfile(): ?string
+    {
+        return ListingDetails::profile($this->category->slug, $this->category->parent?->slug, $this->transaction_type);
+    }
+
     public function isHouseRental(): bool
     {
         return $this->transaction_type === 'rental' && $this->category->slug === HouseRental::CATEGORY;

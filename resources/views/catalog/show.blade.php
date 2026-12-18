@@ -5,22 +5,25 @@
     $description = \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish($listing->description), 155);
     $cover = $listing->images->first();
     $attributeValues = $listing->values->pluck('value', 'category_attribute_id');
-    $houseRental = $listing->isHouseRental();
+    $profile = $listing->detailProfile();
+    $labels = \App\Models\ListingDetails::labels($profile ?? '');
+    $houseRental = $profile === 'house';
     $hasRentalDetails = $houseRental && ! empty($listing->rental_details);
-    $rentalPhones = $houseRental && $listing->owner_id ? ($listing->rental_phones ?? []) : [];
+    $rentalPhones = $profile && $listing->owner_id ? ($listing->rental_phones ?? []) : [];
     $demoContacts = $houseRental && $isDemo && $listing->owner_id === null ? ($listing->rental_phones ?? []) : [];
     $characteristics = $listing->category->definitions->sortBy(fn ($definition) => $attributeValues->has($definition->id) ? 0 : 1);
     if ($houseRental) {
         $characteristics = $characteristics->filter(fn ($definition) => $attributeValues->has($definition->id));
     }
-    $socialImage = $cover ? route('catalog.photo', [$listing->reference, $cover->reference, 'display']) : null;
+    $photos = $listing->images->map(fn ($image) => route('catalog.photo', [$listing->reference, $image->reference, 'display']))->values();
+    $socialImage = $photos->first();
     $structuredData = $isDemo ? null : array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'WebPage',
         'name' => $displayTitle,
         'description' => $description,
         'url' => $canonical,
-        'image' => $socialImage,
+        'image' => $photos->all(),
     ]);
     $owner = $listing->owner;
     $verifiedPro = $owner?->professionalProfile?->verified_at;
@@ -68,61 +71,7 @@
             </div>
         </header>
 
-        <div x-data="{ lightbox: false, photo: 0, total: {{ $listing->images->count() }} }" x-effect="document.body.style.overflow = lightbox ? 'hidden' : ''" @keydown.escape.window="lightbox = false">
-            @if ($cover)
-                <div @class(['grid gap-2', 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' => $listing->images->count() > 1])>
-                    <button type="button" @click="photo = 0; lightbox = true" @class(['relative overflow-hidden rounded-3xl bg-stone-200 focus-visible:outline-offset-[-4px]', 'aspect-[4/3] sm:aspect-[16/9]' => $listing->images->count() === 1, 'aspect-[4/3] sm:aspect-[16/11]' => $listing->images->count() > 1])" aria-label="Ouvrir la galerie photo">
-                        <img class="h-full w-full object-cover" width="1200" height="900" fetchpriority="high"
-                            src="{{ route('catalog.photo', [$listing->reference, $cover->reference, 'display']) }}" alt="Photo 1 de l’annonce : {{ $displayTitle }}">
-                        @if ($listing->images->count() > 1)
-                            <span class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-                                <x-icon name="photo" class="size-4" /> Voir les {{ $listing->images->count() }} photos
-                            </span>
-                        @endif
-                    </button>
-                    @if ($listing->images->count() > 1)
-                        <div class="grid grid-cols-4 gap-2 sm:grid-cols-2">
-                            @foreach ($listing->images->skip(1)->take(4) as $image)
-                                <button type="button" @click="photo = {{ $loop->index + 1 }}; lightbox = true" class="relative aspect-square overflow-hidden rounded-2xl bg-stone-200 focus-visible:outline-offset-[-4px]" aria-label="Ouvrir la photo {{ $loop->iteration + 1 }}">
-                                    <img class="h-full w-full object-cover transition hover:scale-105" width="320" height="320" loading="lazy" decoding="async"
-                                        src="{{ route('catalog.photo', [$listing->reference, $image->reference, 'thumb']) }}" alt="">
-                                </button>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-            @else
-                <div class="grid aspect-[16/9] place-items-center rounded-3xl border border-market-line bg-market-sand text-market-muted sm:aspect-[16/7]">
-                    <div class="text-center">
-                        <x-icon name="photo" class="mx-auto size-10" />
-                        <p class="mt-2 text-sm font-semibold">Photos à venir</p>
-                    </div>
-                </div>
-            @endif
-
-            <div x-show="lightbox" x-cloak role="dialog" aria-modal="true" aria-label="Galerie photo de l’annonce" class="fixed inset-0 z-50 flex flex-col bg-black/95 text-white">
-                <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-                    <p class="text-sm font-semibold" x-text="(photo + 1) + ' / ' + total"></p>
-                    <button type="button" @click="lightbox = false" class="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Fermer la galerie">
-                        <x-icon name="x" class="size-5" />
-                    </button>
-                </div>
-                <div class="relative flex min-h-0 flex-1 items-center justify-center px-3 pb-5 sm:px-10">
-                    @foreach ($listing->images as $image)
-                        <img x-show="photo === {{ $loop->index }}" x-cloak src="{{ route('catalog.photo', [$listing->reference, $image->reference, 'display']) }}"
-                            alt="Photo {{ $loop->iteration }} de {{ $displayTitle }}" class="max-h-full max-w-full rounded-xl object-contain">
-                    @endforeach
-                    @if ($listing->images->count() > 1)
-                        <button type="button" @click="photo = (photo - 1 + total) % total" class="absolute left-2 grid size-11 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white/25 sm:left-5" aria-label="Photo précédente">
-                            <x-icon name="chevron-left" class="size-6" />
-                        </button>
-                        <button type="button" @click="photo = (photo + 1) % total" class="absolute right-2 grid size-11 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white/25 sm:right-5" aria-label="Photo suivante">
-                            <x-icon name="chevron-right" class="size-6" />
-                        </button>
-                    @endif
-                </div>
-            </div>
-        </div>
+        @include('catalog.gallery')
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)] lg:gap-8">
             <div class="min-w-0 space-y-6">
@@ -155,7 +104,7 @@
                                 @php($value = $attributeValues->get($definition->id))
                                 <div class="min-w-0 bg-white p-4">
                                     <dt class="flex items-center gap-2 break-words text-xs font-semibold tracking-wide text-market-muted uppercase">
-                                        <x-icon name="check" class="size-3.5 shrink-0 text-market-green" /> {{ $definition->label }}
+                                        <x-icon name="check" class="size-3.5 shrink-0 text-market-green" /> {{ $labels[$definition->code] ?? $definition->label }}
                                     </dt>
                                     <dd @class(['mt-1 break-words', 'font-bold' => $value !== null, 'text-sm text-stone-600' => $value === null])>
                                         {{ $value ?? 'Non renseigné' }}
@@ -166,9 +115,9 @@
                     </section>
                 @endif
 
-                @if ($hasRentalDetails)
+                @if ($profile && $listing->rental_details)
                     <div class="scroll-mt-24">
-                        @include('catalog.house-rental-details')
+                        @include('catalog.detail-groups')
                     </div>
                 @endif
 
@@ -233,6 +182,12 @@
             <aside class="min-w-0">
                 <section id="contact" class="scroll-mt-24 rounded-3xl border border-market-line bg-white p-5 shadow-[0_1px_2px_#1728240d,0_16px_40px_-20px_#17282426] sm:p-6 lg:sticky lg:top-20" aria-labelledby="listing-price">
                     <h2 id="listing-price" class="sr-only">Prix et contact</h2>
+                    @if ($profile)
+                        <p class="text-sm font-semibold text-market-muted">{{ \App\Models\ListingDetails::PRICES[$profile] }}</p>
+                    @endif
+                    @if ($profile === 'product' && isset($listing->rental_details['previous_price']))
+                        <del class="text-market-muted">{{ number_format($listing->rental_details['previous_price'], 0, ',', ' ') }} FCFA</del>
+                    @endif
                     <p class="break-words text-3xl font-extrabold tracking-tight text-market-ink">{{ $listing->priceLabel() }}@if ($houseRental && $listing->price !== null)<span class="text-base font-semibold text-market-muted"> / mois</span>@endif</p>
                     @if ($listing->negotiable)<p class="mt-1 inline-flex rounded-full bg-market-sand px-2.5 py-1 text-xs font-semibold text-market-green">Prix négociable</p>@endif
 

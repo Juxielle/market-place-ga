@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Category;
 use App\Models\HouseRental;
 use App\Models\Listing;
+use App\Models\ListingDetails;
 use App\Models\Location;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -69,19 +70,51 @@ class SaveListingRequest extends FormRequest
             $rules['attributes.'.$definition->id] = [$definition->required ? 'required' : 'nullable', ...$valueRules];
         }
 
-        if ($category?->slug !== HouseRental::CATEGORY || $this->input('transaction_type') !== 'rental') {
+        $transaction = $this->input('transaction_type');
+        $profile = $category && is_string($transaction)
+            ? ListingDetails::profile($category->slug, $category->parent?->slug, $transaction)
+            : null;
+        if (! $profile) {
             return $rules + ['rental_details' => ['prohibited'], 'rental_contacts' => ['prohibited']];
         }
 
-        $fields = array_merge(...array_values(HouseRental::GROUPS));
+        $fields = array_merge(...array_values(ListingDetails::groups($profile)));
         $rules['rental_details'] = ['nullable', 'array:'.implode(',', array_keys($fields))];
         foreach ($fields as $key => [$label, $type]) {
+            if (($fields[$key][2] ?? null) === 'multiple') {
+                $rules["rental_details.$key"] = ['nullable', 'array', 'list', 'max:'.count($type)];
+                $rules["rental_details.$key.*"] = ['string', 'distinct', Rule::in($type)];
+
+                continue;
+            }
             $rules["rental_details.$key"] = ['nullable', ...(is_array($type) ? [Rule::in($type)] : match ($type) {
                 'count' => ['integer', 'between:0,999'],
                 'money' => ['integer', 'between:0,999999999999'],
                 'percent' => ['numeric', 'decimal:0,2', 'between:0,100'],
                 default => ['string', 'max:200'],
             })];
+        }
+
+        if (isset($fields['district']) && Location::whereKey($this->integer('location_id'))->whereNotNull('parent_id')->exists()) {
+            $rules['rental_details.district'] = ['prohibited'];
+        }
+        if ($profile === 'hire') {
+            $rules['rental_details.minimum'][] = 'min:1';
+            $rules['rental_details.maximum'][] = 'min:1';
+            if ($this->filled('rental_details.minimum')) {
+                $rules['rental_details.maximum'][] = 'gte:rental_details.minimum';
+            }
+        }
+        if ($profile === 'product') {
+            if ($this->filled('price')) {
+                $rules['rental_details.previous_price'][] = 'gt:price';
+            }
+            $rules['price'][] = 'required_with:rental_details.previous_price';
+            $product = $definitions->firstWhere('code', 'type_produit');
+            $kind = $product ? $this->input('attributes.'.$product->id) : null;
+            if ($category->slug !== 'electronique' || ! is_string($kind) || ! in_array(strtolower($kind), array_map('strtolower', ListingDetails::TECH), true)) {
+                $rules['rental_details.ram'] = ['prohibited'];
+            }
         }
 
         $rules['rental_contacts'] = ['nullable', 'array:phone_1,phone_2,phone_3,whatsapp,consent'];
@@ -98,9 +131,11 @@ class SaveListingRequest extends FormRequest
     public function attributes(): array
     {
         $labels = [];
-        foreach (HouseRental::GROUPS as $group => $fields) {
-            foreach ($fields as $key => [$label]) {
-                $labels["rental_details.$key"] = "$label ($group)";
+        foreach (array_keys(ListingDetails::PRICES) as $profile) {
+            foreach (ListingDetails::groups($profile) as $group => $fields) {
+                foreach ($fields as $key => [$label]) {
+                    $labels["rental_details.$key"] = "$label ($group)";
+                }
             }
         }
 

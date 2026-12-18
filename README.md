@@ -31,6 +31,8 @@ Le seeder standard installe les catégories, les attributs et les communes de la
 php artisan db:seed --class=DemoCatalogSeeder
 ```
 
+Les produits et services de démonstration ont chacun deux photos. Dans `database/seeders/data/demo-listings.php`, le premier élément de chaque annonce accepte un nom de fichier ou une liste ordonnée de noms WebP sans extension. La première photo sert de couverture. Le seeder complète les positions manquantes sans dupliquer les photos existantes.
+
 Un compte vérifié peut déposer, modifier, publier et archiver ses annonces depuis **Mon compte → Mes annonces**. Les photos restent dans le stockage privé et sont servies par Laravel selon la visibilité de l’annonce.
 
 

@@ -83,7 +83,7 @@ return [
         'anciens_proprietaires' => 1,
         'financement_restant' => 'Non',
     ]],
-    ['produits-1', 'electronique', 'owendo', 'sale', 'Appareil photo hybride avec objectif', 325000, 'Boîtier hybride compact et objectif polyvalent pour le portrait et la photographie de voyage. Batterie et chargeur inclus dans cet exemple.', [
+    [['produits-1', 'produits-1-detail'], 'electronique', 'owendo', 'sale', 'Appareil photo hybride avec objectif', 325000, 'Boîtier hybride compact et objectif polyvalent pour le portrait et la photographie de voyage. Batterie et chargeur inclus dans cet exemple.', [
         'type_produit' => 'Appareil photo hybride',
         'etat' => 'Très bon état',
         'marque' => 'Noro (fictive)',
@@ -97,7 +97,7 @@ return [
         'accessoires' => 'Objectif, batterie et chargeur',
         'garantie' => 'Sans garantie',
     ]],
-    ['services-1', 'plomberie', 'libreville', 'service', 'Dépannage plomberie à domicile', 25000, 'Intervention pour fuite apparente, robinetterie ou remplacement de siphon. Tarif indicatif de déplacement et diagnostic.', [
+    [['services-1', 'services-1-detail'], 'plomberie', 'libreville', 'service', 'Dépannage plomberie à domicile', 25000, 'Intervention pour fuite apparente, robinetterie ou remplacement de siphon. Tarif indicatif de déplacement et diagnostic.', [
         'type_prestation' => 'Diagnostic et dépannage de fuites',
         'intervention_urgence' => 'Oui',
         'materiel_fourni' => 'Non',
@@ -154,7 +154,8 @@ return [
         'anciens_proprietaires' => 2,
         'financement_restant' => 'Non',
     ]],
-    ['produits-2', 'mobilier', 'libreville', 'sale', 'Table basse en bois', 45000, 'Table basse en bois massif aux angles arrondis. Le plateau offre un espace généreux pour un petit séjour.', [
+    [['produits-2', 'produits-2-detail'], 'mobilier', 'libreville', 'sale', 'Table basse en bois', 45000, 'Table basse en bois massif aux angles arrondis. Le plateau offre un espace généreux pour un petit séjour.', [
+        'garantie' => 'Sans garantie',
         'type_produit' => 'Table basse',
         'etat' => 'Très bon état',
         'marque' => 'Sans marque',
@@ -168,7 +169,7 @@ return [
         'poids' => '14',
         'accessoires' => 'Patins de protection',
     ]],
-    ['services-2', 'menuiserie', 'owendo', 'service', 'Conception de meubles sur mesure', 65000, 'Fabrication d’étagères et de meubles de rangement d’après des mesures fournies. Le montant illustre un projet simple.', [
+    [['services-2', 'services-2-detail'], 'menuiserie', 'owendo', 'service', 'Conception de meubles sur mesure', 65000, 'Fabrication d’étagères et de meubles de rangement d’après des mesures fournies. Le montant illustre un projet simple.', [
         'type_prestation' => 'Fabrication de meubles de rangement',
         'matiere' => 'Bois massif et contreplaqué',
         'sur_mesure' => 'Oui',
@@ -217,7 +218,8 @@ return [
         'anciens_proprietaires' => 1,
         'financement_restant' => 'Non',
     ]],
-    ['produits-3', 'vetements', 'akanda', 'sale', 'Lot de chemises en lin', 28000, 'Duo de chemises en lin, une écrue et une bleu indigo, à coupe droite. Exemple de vente en lot.', [
+    [['produits-3', 'produits-3-detail'], 'vetements', 'akanda', 'sale', 'Lot de chemises en lin', 28000, 'Duo de chemises en lin, une écrue et une bleu indigo, à coupe droite. Exemple de vente en lot.', [
+        'garantie' => 'Sans garantie',
         'type_produit' => 'Chemises à manches longues',
         'etat' => 'Comme neuf',
         'marque' => 'Sans marque',
@@ -231,7 +233,7 @@ return [
         'style' => 'Décontracté',
         'fermeture' => 'Boutons',
     ]],
-    ['services-3', 'mecanique', 'libreville', 'service', 'Diagnostic automobile en atelier', 25000, 'Contrôle des voyants et des premiers symptômes, avec compte rendu des vérifications à envisager.', [
+    [['services-3', 'services-3-detail'], 'mecanique', 'libreville', 'service', 'Diagnostic automobile en atelier', 25000, 'Contrôle des voyants et des premiers symptômes, avec compte rendu des vérifications à envisager.', [
         'type_prestation' => 'Diagnostic des voyants et symptômes',
         'type_vehicule' => 'Voitures particulières',
         'deplacement' => 'Non',
@@ -286,7 +288,7 @@ return [
         'charge_utile' => 2500,
         'anciens_proprietaires' => 1,
     ]],
-    ['produits-4', 'electromenager', 'owendo', 'sale', 'Réfrigérateur inox compact', 145000, 'Réfrigérateur compact avec étagères réglables et porte rangement. Exemple pour un studio ou un petit bureau.', [
+    [['produits-4', 'produits-4-detail'], 'electromenager', 'owendo', 'sale', 'Réfrigérateur inox compact', 145000, 'Réfrigérateur compact avec étagères réglables et porte rangement. Exemple pour un studio ou un petit bureau.', [
         'type_produit' => 'Réfrigérateur compact',
         'etat' => 'Bon état',
         'marque' => 'Noro (fictive)',
@@ -301,7 +303,7 @@ return [
         'garantie' => 'Sans garantie',
         'accessoires' => 'Étagères et bac à légumes',
     ]],
-    ['services-4', 'nettoyage', 'akanda', 'service', 'Nettoyage résidentiel sur rendez-vous', 35000, 'Nettoyage des pièces, surfaces et sols. Le montant illustré correspond à une prestation dans un appartement.', [
+    [['services-4', 'services-4-detail'], 'nettoyage', 'akanda', 'service', 'Nettoyage résidentiel sur rendez-vous', 35000, 'Nettoyage des pièces, surfaces et sols. Le montant illustré correspond à une prestation dans un appartement.', [
         'type_prestation' => 'Nettoyage des surfaces et des sols',
         'type_local' => 'Appartement',
         'surface_intervention' => 80,

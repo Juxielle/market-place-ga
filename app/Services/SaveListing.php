@@ -49,14 +49,16 @@ class SaveListing
                 $listing->fill(Arr::except($data, ['attributes', 'photos', 'remove_images', 'intent']));
                 $listing->price = $data['price'] ?? null;
                 $listing->negotiable = (bool) ($data['negotiable'] ?? false);
-                $houseRental = $listing->isHouseRental();
-                $listing->rental_details = $houseRental
-                    ? (array_filter($data['rental_details'] ?? $listing->rental_details ?? [], fn ($value) => $value !== null) ?: null)
+                // The original rental columns also store the other profiles' structured fields and encrypted phones.
+                $profile = $listing->detailProfile();
+                $previous = $listing->isDirty(['category_id', 'transaction_type']) ? [] : $listing->rental_details;
+                $listing->rental_details = $profile
+                    ? (array_filter($data['rental_details'] ?? $previous ?? [], fn ($value) => $value !== null) ?: null)
                     : null;
-                $contacts = $collection === null && $houseRental ? ($data['rental_contacts'] ?? null) : null;
+                $contacts = $collection === null && $profile ? ($data['rental_contacts'] ?? null) : null;
                 if ($contacts !== null) {
                     $listing->rental_phones = array_filter(Arr::only($contacts, ['phone_1', 'phone_2', 'phone_3'])) ?: null;
-                } elseif (! $houseRental) {
+                } elseif (! $profile) {
                     $listing->rental_phones = null;
                 }
                 if ($data['intent'] === 'publish') {

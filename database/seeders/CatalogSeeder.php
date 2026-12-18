@@ -31,6 +31,7 @@ class CatalogSeeder extends Seeder
             }
         }
 
+        $this->call(OfferFieldsSeeder::class);
         $this->call(CatalogAttributeSeeder::class);
 
         foreach (['libreville' => 'Libreville', 'akanda' => 'Akanda', 'owendo' => 'Owendo'] as $slug => $name) {

@@ -40,7 +40,7 @@
                 </x-panel>
             @endif
 
-            @include('catalog.house-rental-details', ['listing' => $record->listing])
+            @include('catalog.detail-groups', ['listing' => $record->listing, 'profile' => $record->listing->detailProfile()])
 
             <x-panel title="Revendications">
                 @forelse ($record->claims as $claim)

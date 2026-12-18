@@ -81,6 +81,61 @@ class CatalogTest extends TestCase
         $this->get($public)->assertOk()->assertDontSee($contacts['phone_1'])->assertDontSee('Contacter sur WhatsApp');
     }
 
+    public function test_offer_details_survive_publication_and_editing(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $cases = [
+            ['terrains', 'sale', ['documents' => ['Acte de vente', 'Attestation de cession'], 'water' => 'Non', 'district' => 'Lalala'], 'Acte de vente, Attestation de cession'],
+            ['voitures', 'rental', ['events' => ['Voyage', 'Mariage'], 'minimum' => 2, 'maximum' => 7], 'Voyage, Mariage'],
+            ['motos', 'sale', ['unique' => 'Non', 'offer' => 'Vente et location'], 'Vente et location'],
+            ['electronique', 'sale', ['ram' => '16 Go', 'previous_price' => 200000, 'warranty_unit' => 'Mois'], '200 000 FCFA'],
+            ['plomberie', 'service', ['trade' => 'Plombier', 'services' => ['Plomberie', 'Vidange de fosse septique']], 'Vidange de fosse septique'],
+        ];
+        foreach ($cases as [$slug, $type, $details, $expected]) {
+            $category = Category::whereSlug($slug)->firstOrFail();
+            $attributes = $category->definitions->whereIn('code', ['type_produit', 'garantie'])
+                ->mapWithKeys(fn ($field) => [$field->id => $field->code === 'garantie' ? '12' : 'Smartphone'])->all();
+            $payload = array_replace($this->listingData(), [
+                'category_id' => $category->id,
+                'transaction_type' => $type,
+                'attributes' => $attributes,
+                'intent' => 'publish',
+                'rental_details' => $details + ['address' => 'Rue des Palmiers'],
+                'rental_contacts' => ['phone_1' => '+15550100001', 'whatsapp' => '+15550100002', 'consent' => '1'],
+            ]);
+            $this->post(route('owner.listings.store'), $payload)->assertSessionHasNoErrors();
+            $listing = Listing::whereCategoryId($category->id)->firstOrFail();
+            $this->assertEquals($payload['rental_details'], $listing->rental_details);
+            $this->get(route('owner.listings.edit', $listing->reference))->assertOk()->assertSee('Rue des Palmiers');
+            $page = $this->get(route('catalog.show', $listing->reference))->assertOk()
+                ->assertSee($expected)->assertSee('Rue des Palmiers')->assertSee('tel:+15550100001')
+                ->assertSee('Contacter sur WhatsApp')->assertDontSee('+15550100002');
+            if ($slug === 'electronique') {
+                $page->assertSee('16 Go')->assertSee('Smartphone')->assertSee('<del', false);
+            }
+        }
+    }
+
+    public function test_offer_details_are_validated_for_the_selected_transaction(): void
+    {
+        $this->actingAs(User::factory()->create());
+        foreach ([
+            ['terrains', 'sale', ['documents' => ['Inconnu']], 'documents.0'],
+            ['voitures', 'rental', ['minimum' => 4, 'maximum' => 2], 'maximum'],
+            ['voitures', 'sale', ['events' => ['Voyage']], null],
+            ['electromenager', 'sale', ['previous_price' => 100000], 'previous_price'],
+            ['electromenager', 'sale', ['ram' => '16 Go'], 'ram'],
+        ] as [$slug, $type, $details, $error]) {
+            $this->post(route('owner.listings.store'), array_replace($this->listingData(), [
+                'category_id' => Category::whereSlug($slug)->value('id'),
+                'transaction_type' => $type,
+                'attributes' => [],
+                'intent' => 'save',
+                'rental_details' => $details,
+            ]))->assertSessionHasErrors($error ? 'rental_details.'.$error : 'rental_details');
+        }
+    }
+
     public function test_owner_can_draft_publish_update_and_archive_an_announcement_with_photos(): void
     {
         Storage::fake('local');
@@ -199,6 +254,29 @@ class CatalogTest extends TestCase
         $this->assertSame(2, $product->values()->count());
     }
 
+    public function test_product_gallery_displays_all_six_photos_and_keeps_the_first_as_cover(): void
+    {
+        Storage::fake('local');
+        $this->actingAs(User::factory()->create());
+        $this->post(route('owner.listings.store'), array_replace($this->listingData(), [
+            'category_id' => Category::whereSlug('electronique')->value('id'),
+            'transaction_type' => 'sale',
+            'attributes' => [],
+            'intent' => 'publish',
+            'photos' => array_map(fn ($n) => UploadedFile::fake()->image("photo-$n.jpg", 600, 400), range(1, 6)),
+        ]))->assertSessionHasNoErrors();
+
+        $listing = Listing::firstOrFail();
+        $this->assertCount(6, $listing->images);
+        $this->assertTrue($listing->cover->is($listing->images->first()));
+        $page = $this->get(route('catalog.show', $listing->reference))->assertOk()
+            ->assertSee('Afficher la photo 6')->assertSee('Photo suivante')->assertSee('Photo précédente');
+        foreach ($listing->images as $image) {
+            $page->assertSee(route('catalog.photo', [$listing->reference, $image->reference, 'thumb']))
+                ->assertSee($image->reference);
+        }
+    }
+
     public function test_demonstration_listings_fill_every_category_attribute(): void
     {
         Storage::fake('local');
@@ -213,6 +291,24 @@ class CatalogTest extends TestCase
                 $this->assertContains($values[$definition->id], $definition->options, $listing->title.' · '.$definition->code);
             }
         }
+        $galleries = $listings->filter(fn ($listing) => in_array($listing->category->parent->slug, ['produits', 'services']));
+        $this->assertCount(8, $galleries);
+        foreach ($galleries as $listing) {
+            $this->assertSame([1, 2], $listing->images->pluck('position')->all());
+            $second = $listing->images->last();
+            $this->get(route('catalog.show', $listing->reference))->assertOk()
+                ->assertSee('Afficher la photo 2')->assertSee($second->reference);
+            $this->get(route('catalog.photo', [$listing->reference, $second->reference, 'display']))->assertOk();
+        }
+
+        $first = $galleries->first();
+        $first->images->last()->delete();
+        $this->seed(DemoCatalogSeeder::class);
+        foreach ($galleries as $listing) {
+            $this->assertCount(2, $listing->fresh()->images);
+            $this->assertTrue($listing->images->first()->is($listing->fresh()->cover));
+        }
+
         $camera = $listings->firstWhere('title', '[Démo] Appareil photo hybride avec objectif');
         $this->get(route('catalog.show', $camera->reference))->assertOk()
             ->assertSee('Carte SD 64 Go incluse')->assertDontSee('Non renseigné');

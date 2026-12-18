@@ -23,9 +23,15 @@ class DemoCatalogSeeder extends Seeder
         }
 
         $examples = require __DIR__.'/data/demo-listings.php';
-        foreach ($examples as [$asset]) {
-            if (! is_file(__DIR__.'/assets/demo-listings/'.$asset.'.webp')) {
-                throw new RuntimeException('Visuel de démonstration absent : '.$asset);
+        $directory = __DIR__.'/assets/demo-listings/';
+        foreach ($examples as [$assets]) {
+            if (count((array) $assets) > config('marketplace.max_listing_images')) {
+                throw new RuntimeException('Trop de photos pour une annonce de démonstration.');
+            }
+            foreach ((array) $assets as $asset) {
+                if (! is_file($directory.$asset.'.webp')) {
+                    throw new RuntimeException('Visuel de démonstration absent : '.$asset);
+                }
             }
         }
 
@@ -39,24 +45,28 @@ class DemoCatalogSeeder extends Seeder
         $categories = Category::with('definitions')->whereNotNull('parent_id')->get()->keyBy('slug');
 
         foreach ($examples as $position => $example) {
-            [$asset, $category, $location, $type, $title, $price, $description, $attributes] = $example;
+            [$assets, $category, $location, $type, $title, $price, $description, $attributes] = $example;
             $rental = $example[8] ?? [];
             $listing = Listing::firstOrNew(['creator_id' => $creator->id, 'title' => '[Démo] '.$title]);
-            $image = null;
-            if (! $listing->exists || ! $listing->images()->exists()) {
-                $file = new UploadedFile(__DIR__.'/assets/demo-listings/'.$asset.'.webp', $asset.'.webp', 'image/webp', test: true);
-                $image = $photos->store($file);
-            }
-
+            $positions = $listing->exists ? $listing->images()->pluck('position') : collect();
+            $images = [];
             try {
-                DB::transaction(function () use ($listing, $category, $location, $type, $price, $description, $attributes, $rental, $categories, $locations, $position, $image) {
+                foreach ((array) $assets as $index => $asset) {
+                    if ($positions->contains($index + 1) || $positions->count() + count($images) >= config('marketplace.max_listing_images')) {
+                        continue;
+                    }
+                    $file = new UploadedFile($directory.$asset.'.webp', $asset.'.webp', 'image/webp', test: true);
+                    $images[] = $photos->store($file) + ['position' => $index + 1];
+                }
+
+                DB::transaction(function () use ($listing, $category, $location, $type, $price, $description, $attributes, $rental, $categories, $locations, $position, $images) {
                     $definition = $categories->get($category);
                     $listing->forceFill([
                         'reference' => $listing->reference ?? (string) Str::ulid(),
                         'owner_id' => null,
                         'category_id' => $definition->id,
                         'location_id' => $locations->get($location)->id,
-                        'description' => $description."\n\nExemple fictif illustré par une image générée.",
+                        'description' => $description."\n\nExemple fictif. Illustrations générées par IA.",
                         'transaction_type' => $type,
                         'price' => $price,
                         'rental_details' => $rental['details'] ?? null,
@@ -76,12 +86,10 @@ class DemoCatalogSeeder extends Seeder
                         }
                     }
 
-                    if ($image) {
-                        $listing->images()->create($image + ['position' => 1]);
-                    }
+                    $listing->images()->createMany($images);
                 });
             } catch (Throwable $exception) {
-                if ($image) {
+                foreach ($images as $image) {
                     $photos->delete($image['path']);
                 }
                 throw $exception;
