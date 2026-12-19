@@ -4,7 +4,7 @@
             <span class="grid size-9 place-items-center rounded-xl bg-market-paper text-market-green"><x-icon name="lock" class="size-4" /></span>
             <h2 class="text-lg font-bold tracking-tight">Sessions</h2>
         </div>
-        <form wire:submit="revokeOtherSessions" class="mt-4 grid gap-4">
+        <form wire:submit="revokeOtherSessions" class="mt-4 grid gap-3">
             <x-field name="password" label="Mot de passe actuel" type="password" autocomplete="current-password" wire:model="password" required />
             <x-button class="justify-self-start" wire:loading.attr="disabled">Fermer les autres sessions</x-button>
         </form>

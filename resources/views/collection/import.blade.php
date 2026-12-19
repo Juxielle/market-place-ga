@@ -16,10 +16,10 @@
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <x-panel title="Fichier à importer" description="CSV UTF-8 ou premier onglet XLSX. Jusqu’à 100 lignes et 1 Mo par fichier.">
-            <form class="grid gap-4" method="post" enctype="multipart/form-data" action="{{ route('collection.import.preview') }}">
+            <form class="market-fields" method="post" enctype="multipart/form-data" action="{{ route('collection.import.preview') }}">
                 @csrf
                 <label class="grid gap-1.5 text-sm font-semibold">Fichier
-                    <input class="market-input py-2" type="file" name="file" accept=".csv,.xlsx" required>
+                    <input class="market-input" type="file" name="file" accept=".csv,.xlsx" required>
                 </label>
                 <label class="grid gap-1.5 text-sm font-semibold">Séparateur CSV
                     <select name="separator" class="market-input">

@@ -12,12 +12,12 @@
 
             <form method="get" action="{{ route('catalog.index') }}" class="mt-7 rounded-3xl bg-white p-2 text-market-ink shadow-2xl shadow-black/20 sm:mt-8">
                 <div class="grid gap-1 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
-                    <label class="grid gap-0.5 rounded-2xl px-3.5 py-2.5 hover:bg-market-paper">
+                    <label class="grid gap-0.5 rounded-2xl px-3 py-1.5 hover:bg-market-paper">
                         <span class="market-label">Rechercher</span>
                         <input type="search" name="q" maxlength="100" placeholder="Appartement, voiture, plombier…"
                             class="min-w-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none placeholder:font-normal placeholder:text-stone-500">
                     </label>
-                    <label class="grid gap-0.5 rounded-2xl px-3.5 py-2.5 hover:bg-market-paper sm:border-l sm:border-market-line">
+                    <label class="grid gap-0.5 rounded-2xl px-3 py-1.5 hover:bg-market-paper sm:border-l sm:border-market-line">
                         <span class="market-label">Catégorie</span>
                         <select name="category" class="min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none">
                             <option value="">Toutes</option>
@@ -26,7 +26,7 @@
                             @endforeach
                         </select>
                     </label>
-                    <label class="grid gap-0.5 rounded-2xl px-3.5 py-2.5 hover:bg-market-paper sm:border-l sm:border-market-line">
+                    <label class="grid gap-0.5 rounded-2xl px-3 py-1.5 hover:bg-market-paper sm:border-l sm:border-market-line">
                         <span class="market-label">Commune</span>
                         <select name="commune" class="min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none">
                             <option value="">Toutes</option>

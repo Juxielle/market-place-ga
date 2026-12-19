@@ -28,7 +28,7 @@
                         <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-market-paper text-market-green"><x-icon name="cash" class="size-4" /></span>
                     </div>
                     @if ($sandbox && $payment->provider === 'sandbox' && in_array($payment->status, ['paid', 'partially_refunded', 'review']))
-                        <form method="post" action="{{ route('monetization.refund', $payment->reference) }}" class="mt-4 grid max-w-lg gap-3 border-t border-market-line pt-4">
+                        <form method="post" action="{{ route('monetization.refund', $payment->reference) }}" class="mt-4 market-fields max-w-2xl border-t border-market-line pt-4">
                             @csrf
                             <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                             <x-field name="amount" label="Montant du remboursement" type="number" required min="1" :max="$payment->amount - $payment->refunded_amount" />
@@ -42,7 +42,7 @@
             @endforelse
         </div>
     @else
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+        <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_30rem] xl:items-start">
             <x-panel :title="$section === 'plans' ? 'Offres' : 'Campagnes publicitaires'" :padding="'p-0'">
                 <ul class="divide-y divide-market-line">
                     @forelse ($records as $record)
@@ -61,8 +61,8 @@
                 </ul>
             </x-panel>
 
-            <x-panel :title="$entry->exists ? 'Modifier' : 'Ajouter'">
-                <form method="post" class="grid gap-4" action="{{ route($section === 'plans' ? 'monetization.plan' : 'monetization.campaign', $entry->id ? [$entry->id] : []) }}">
+            <x-panel class="order-first xl:order-none" :title="$entry->exists ? 'Modifier' : 'Ajouter'">
+                <form method="post" class="market-fields" action="{{ route($section === 'plans' ? 'monetization.plan' : 'monetization.campaign', $entry->id ? [$entry->id] : []) }}">
                     @csrf
                     @if ($entry->exists)<a class="market-link text-sm" href="{{ route('monetization.index', ['section' => $section]) }}">Créer une nouvelle entrée</a>@endif
                     @if ($section === 'plans')
@@ -77,11 +77,11 @@
                         <x-field type="number" name="price" label="Prix (FCFA)" :value="$entry->price" required min="1" />
                         <x-field type="number" name="duration_days" label="Durée (jours)" :value="$entry->duration_days" required min="1" max="366" />
                         <x-field type="number" name="quota" label="Quota annoncé" :value="$entry->quota" min="1" />
-                        <label class="grid gap-1.5 text-sm font-semibold">Avantages <textarea class="market-input" name="benefits" maxlength="3000" rows="4">{{ old('benefits', $entry->benefits) }}</textarea></label>
+                        <label class="field-wide grid gap-1.5 text-sm font-semibold">Avantages <textarea class="market-input" name="benefits" maxlength="3000" rows="3">{{ old('benefits', $entry->benefits) }}</textarea></label>
                     @else
                         <x-field name="advertiser" label="Annonceur" :value="$entry->advertiser" required maxlength="120" />
                         <x-field name="title" label="Titre public" :value="$entry->title" required maxlength="120" />
-                        <x-field name="destination" label="Page de destination HTTPS" type="url" :value="$entry->destination" required maxlength="500" />
+                        <x-field wide name="destination" label="Page de destination HTTPS" type="url" :value="$entry->destination" required maxlength="500" />
                         <x-field name="starts_at" label="Début (heure du Gabon)" type="datetime-local" :value="$entry->starts_at?->timezone(config('marketplace.timezone'))->format('Y-m-d\TH:i')" required />
                         <x-field name="ends_at" label="Fin (heure du Gabon)" type="datetime-local" :value="$entry->ends_at?->timezone(config('marketplace.timezone'))->format('Y-m-d\TH:i')" required />
                     @endif

@@ -119,11 +119,11 @@
 
     @if ($record->status === 'pending' && auth()->id() !== $record->collector_id)
         <x-panel class="mt-6" title="Confirmer l’autorisation et publier" description="Les éléments recueillis restent privés jusqu’à la validation.">
-            <form method="post" enctype="multipart/form-data" action="{{ route('collection.publish', $record) }}" class="grid max-w-xl gap-4">
+            <form method="post" enctype="multipart/form-data" action="{{ route('collection.publish', $record) }}" class="market-fields max-w-3xl">
                 @csrf
                 <x-field name="proof_reference" label="Référence privée de la preuve vérifiée" required maxlength="500" />
                 <label class="grid gap-1.5 text-sm font-semibold">Justificatif privé facultatif (PDF, JPEG ou PNG, 2 Mo maximum)
-                    <input class="market-input py-2" type="file" name="proof_file" accept="application/pdf,image/jpeg,image/png">
+                    <input class="market-input" type="file" name="proof_file" accept="application/pdf,image/jpeg,image/png">
                 </label>
                 <x-field name="agreed_on" label="Date de l’accord" type="date" required />
                 <label class="grid gap-1.5 text-sm font-semibold">Canal de l’accord

@@ -5,8 +5,8 @@
             @foreach (\App\Models\ListingDetails::groups($profile) as $group => $fields)
                 @php($hasGroupError = collect(array_keys($fields))->contains(fn ($key) => $errors->has('rental_details.'.$key)))
                 <details @if ($loop->first || $hasGroupError) open @endif class="rounded-xl border border-market-line bg-market-paper/50">
-                    <summary class="cursor-pointer px-4 py-3 text-sm font-bold">{{ $group }}</summary>
-                    <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+                    <summary class="cursor-pointer px-4 py-2 text-sm font-bold">{{ $group }}</summary>
+                    <div class="market-fields px-4 pb-3">
                         @foreach ($fields as $key => [$label, $type])
                             @php($value = $selectedProfile === $profile ? (session()->hasOldInput() ? old('rental_details.'.$key) : ($listing->rental_details[$key] ?? null)) : null)
                             @if (($fields[$key][2] ?? null) === 'multiple')
@@ -48,8 +48,8 @@
     @unless ($collecting)
         @php($hasContacts = $listing->rental_phones || $whatsappNumber)
         <details @if ($hasContacts || $errors->has('rental_contacts.*') || old('rental_contacts.consent')) open @endif class="rounded-xl border border-market-line bg-market-paper/50">
-            <summary class="cursor-pointer px-4 py-3 text-sm font-bold">Téléphones et WhatsApp</summary>
-            <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+            <summary class="cursor-pointer px-4 py-2 text-sm font-bold">Téléphones et WhatsApp</summary>
+            <div class="market-fields px-4 pb-3">
                 @foreach (['phone_1' => 'Téléphone 1', 'phone_2' => 'Téléphone 2', 'phone_3' => 'Téléphone 3', 'whatsapp' => 'Numéro WhatsApp'] as $key => $label)
                     @php($number = old('rental_contacts.'.$key, $key === 'whatsapp' ? $whatsappNumber : ($listing->rental_phones[$key] ?? null)))
                     <label class="grid min-w-0 gap-1.5 text-sm font-semibold" for="rental-{{ $key }}">{{ $label }}

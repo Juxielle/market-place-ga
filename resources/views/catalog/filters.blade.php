@@ -1,4 +1,4 @@
-<form method="get" action="{{ route('catalog.index') }}" class="grid gap-4 px-5 py-4"
+<form method="get" action="{{ route('catalog.index') }}" class="grid gap-3 px-4 py-3"
     x-data="{ commune: @js($filters['commune'] ?? ''), category: @js($filters['category'] ?? '') }">
     @if ($errors->any())
         <ul role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-900">

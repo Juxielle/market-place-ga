@@ -10,7 +10,7 @@
 
     @include('moderation.errors')
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_30rem] xl:items-start">
         <x-panel title="Entrées existantes" :padding="'p-0'">
             <ul class="divide-y divide-market-line">
                 @forelse ($records as $record)
@@ -30,13 +30,10 @@
                     <li class="px-5 py-6"><x-empty-state title="Aucune entrée" description="Ajoutez une première entrée avec le formulaire." icon="list" /></li>
                 @endforelse
             </ul>
-            @if ($records->hasPages())
-                <div class="border-t border-market-line px-5 py-4">{{ $records->links() }}</div>
-            @endif
         </x-panel>
 
-        <x-panel :title="$entry->exists ? 'Modifier l’entrée' : 'Ajouter une entrée'" description="Les champs marqués obligatoires sont contrôlés à l’enregistrement.">
-            <form class="grid gap-4" method="post" action="{{ route('references.save', array_filter([$kind, $entry->id])) }}">
+        <x-panel class="order-first xl:order-none" :title="$entry->exists ? 'Modifier l’entrée' : 'Ajouter une entrée'" description="Les champs marqués obligatoires sont contrôlés à l’enregistrement.">
+            <form class="market-fields" method="post" action="{{ route('references.save', array_filter([$kind, $entry->id])) }}">
                 @csrf
                 @if (! $entry->exists)
                     <label class="grid gap-1.5 text-sm font-semibold">{{ $kind === 'attributes' ? 'Sous-catégorie' : 'Parent (facultatif)' }}
@@ -57,7 +54,7 @@
                             @endforeach
                         </select>
                     </label>
-                    <label class="grid gap-1.5 text-sm font-semibold">Choix, un par ligne
+                    <label class="field-wide grid gap-1.5 text-sm font-semibold">Choix, un par ligne
                         <textarea class="market-input" name="options" rows="3">{{ old('options', implode(PHP_EOL, $entry->options ?? [])) }}</textarea>
                     </label>
                     <input type="hidden" name="required" value="0">
@@ -73,4 +70,7 @@
             </form>
         </x-panel>
     </div>
+    @if ($records->hasPages())
+        <div class="mt-4">{{ $records->links() }}</div>
+    @endif
 </x-layout>

@@ -15,13 +15,10 @@
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <x-panel title="Informations publiques">
-            <form class="grid gap-4" method="post" action="{{ route('professionals.save') }}">
+            <form class="market-fields" method="post" action="{{ route('professionals.save') }}">
                 @csrf
                 @method('PUT')
                 <x-field name="name" label="Nom professionnel public" :value="$profile?->name" required maxlength="120" />
-                <label class="grid gap-1.5 text-sm font-semibold">Description publique
-                    <textarea name="description" rows="5" minlength="20" maxlength="3000" required class="market-input">{{ old('description', $profile?->description) }}</textarea>
-                </label>
                 <label class="grid gap-1.5 text-sm font-semibold">Zone d’intervention
                     <select name="location_id" required class="market-input">
                         <option value="">Choisir une commune</option>
@@ -30,7 +27,10 @@
                         @endforeach
                     </select>
                 </label>
-                <x-field name="public_email" label="E-mail à afficher publiquement (facultatif)" type="email" :value="$profile?->public_email" maxlength="254" />
+                <x-field wide name="public_email" label="E-mail à afficher publiquement (facultatif)" type="email" :value="$profile?->public_email" maxlength="254" />
+                <label class="field-wide grid gap-1.5 text-sm font-semibold">Description publique
+                    <textarea name="description" rows="3" minlength="20" maxlength="3000" required class="market-input">{{ old('description', $profile?->description) }}</textarea>
+                </label>
                 @if ($profile?->verified_at)
                     <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">Une modification des informations publiques remet la vitrine en attente de vérification.</p>
                 @endif
@@ -47,7 +47,7 @@
                     <form class="grid gap-3" method="post" enctype="multipart/form-data" action="{{ route('professionals.logo.save') }}">
                         @csrf
                         <label class="grid gap-1.5 text-sm font-semibold">Choisir un fichier
-                            <input class="market-input py-2" type="file" name="logo" accept="image/jpeg,image/png,image/webp" required>
+                            <input class="market-input" type="file" name="logo" accept="image/jpeg,image/png,image/webp" required>
                         </label>
                         <x-button type="submit">Enregistrer le logo</x-button>
                     </form>
