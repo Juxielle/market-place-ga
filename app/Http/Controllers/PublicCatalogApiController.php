@@ -6,6 +6,7 @@ use App\Http\Requests\SearchListingsRequest;
 use App\Http\Resources\PublicListingResource;
 use App\Models\Category;
 use App\Models\Location;
+use App\Models\ListingDetails;
 use App\Services\ListingSearch;
 
 class PublicCatalogApiController extends Controller
@@ -31,7 +32,12 @@ class PublicCatalogApiController extends Controller
                 'children' => $category->children->map(fn ($child) => [
                     'slug' => $child->slug,
                     'name' => $child->name,
-                    'attributes' => $child->definitions->map->only(['code', 'label', 'type', 'options']),
+                    'attributes' => $child->definitions->filter(function ($definition) use ($child, $category) {
+                        $profile = ListingDetails::filterProfile($child->slug, $category->slug);
+                        $codes = ListingDetails::codes($profile, $child->slug === 'electronique');
+
+                        return $codes === null || in_array($definition->code, $codes, true);
+                    })->values()->map->only(['code', 'label', 'type', 'options']),
                 ]),
             ])];
     }

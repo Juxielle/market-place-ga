@@ -4,7 +4,7 @@
         ['label' => $record->listing->title],
     ]" />
 
-    <x-page-header eyebrow="Vérification de collecte" :title="$record->listing->title" :description="$record->listing->category->name.' · '.$record->listing->location->displayName().' · '.\App\Models\Listing::TYPES[$record->listing->transaction_type].' · '.$record->listing->priceLabel().($record->listing->negotiable ? ' · Négociable' : '')">
+    <x-page-header eyebrow="Vérification de collecte" :title="$record->listing->title" :description="$record->listing->category->name.' · '.$record->listing->location->displayName().' · '.\App\Models\Listing::TYPES[$record->listing->transaction_type].' · '.$record->listing->priceLabel().(! $record->listing->detailProfile() && $record->listing->negotiable ? ' · Négociable' : '')">
         <div class="flex flex-wrap gap-2">
             <span class="market-chip"><x-icon name="tag" class="size-4" /> {{ \App\Models\CollectionRecord::SOURCES[$record->source] }}</span>
             <span class="market-chip"><x-icon name="archive" class="size-4" /> {{ match ($record->status) {
@@ -27,20 +27,12 @@
                 <p class="whitespace-pre-line break-words text-sm leading-7 text-stone-700">{{ $record->listing->description }}</p>
             </x-panel>
 
-            @if ($record->listing->values->isNotEmpty())
-                <x-panel title="Caractéristiques">
-                    <dl class="grid gap-3 sm:grid-cols-2">
-                        @foreach ($record->listing->values as $value)
-                            <div class="rounded-xl border border-market-line bg-market-paper/40 px-4 py-3">
-                                <dt class="text-xs font-bold tracking-wide text-market-muted uppercase">{{ $value->definition->label }}</dt>
-                                <dd class="mt-1 text-sm font-semibold">{{ $value->value }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                </x-panel>
-            @endif
-
-            @include('catalog.detail-groups', ['listing' => $record->listing, 'profile' => $record->listing->detailProfile()])
+            @include('catalog.detail-groups', [
+                'listing' => $record->listing,
+                'profile' => $record->listing->detailProfile(),
+                'detailGroups' => $record->listing->detailGroups(),
+                'review' => true,
+            ])
 
             <x-panel title="Revendications">
                 @forelse ($record->claims as $claim)

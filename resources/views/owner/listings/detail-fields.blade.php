@@ -1,5 +1,5 @@
 <fieldset x-show="profile" x-bind:disabled="!profile" class="min-w-0 space-y-3">
-    <legend class="text-lg font-bold tracking-tight">Détails de l’annonce</legend>
+    <legend class="text-lg font-bold tracking-tight">Caractéristiques</legend>
     @foreach (array_keys($prices) as $profile)
         <fieldset x-show="profile === '{{ $profile }}'" x-bind:disabled="profile !== '{{ $profile }}'" class="min-w-0 space-y-3">
             @foreach (\App\Models\ListingDetails::groups($profile) as $group => $fields)
@@ -52,8 +52,8 @@
             <div class="market-fields px-4 pb-3">
                 @foreach (['phone_1' => 'Téléphone 1', 'phone_2' => 'Téléphone 2', 'phone_3' => 'Téléphone 3', 'whatsapp' => 'Numéro WhatsApp'] as $key => $label)
                     @php($number = old('rental_contacts.'.$key, $key === 'whatsapp' ? $whatsappNumber : ($listing->rental_phones[$key] ?? null)))
-                    <label class="grid min-w-0 gap-1.5 text-sm font-semibold" for="rental-{{ $key }}">{{ $label }}
-                        <input id="rental-{{ $key }}" name="rental_contacts[{{ $key }}]" value="{{ is_scalar($number) ? $number : '' }}" type="tel" autocomplete="off" maxlength="16" placeholder="+241…" class="market-input">
+                    <label @if (in_array($key, ['phone_2', 'phone_3'])) x-show="profile === 'house'" @endif class="grid min-w-0 gap-1.5 text-sm font-semibold" for="rental-{{ $key }}">{{ $label }}
+                        <input @if (in_array($key, ['phone_2', 'phone_3'])) x-bind:disabled="profile !== 'house'" @endif id="rental-{{ $key }}" name="rental_contacts[{{ $key }}]" value="{{ is_scalar($number) ? $number : '' }}" type="tel" autocomplete="off" maxlength="16" placeholder="+241…" class="market-input">
                     </label>
                 @endforeach
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">

@@ -1,7 +1,7 @@
 <x-layout title="Mon compte">
     <header class="workspace-hero relative overflow-hidden">
         <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full border-[3rem] border-white/5"></div>
-        <div class="relative flex flex-wrap items-center justify-between gap-6">
+        <div class="relative flex flex-wrap items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-4">
                 <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-2xl bg-market-gold text-lg font-extrabold text-market-ink">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                 <div class="min-w-0">
@@ -18,8 +18,8 @@
         </div>
     </header>
 
-    <h2 class="mt-8 mb-4 text-lg font-bold tracking-tight">Que souhaitez-vous faire ?</h2>
-    <div class="grid gap-4 sm:grid-cols-2">
+    <h2 class="mt-4 mb-2 text-lg font-bold tracking-tight">Que souhaitez-vous faire ?</h2>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <x-destination-card :href="route('owner.listings.index')" title="Mes annonces" description="Modifier vos publications et consulter leurs statistiques." icon="list" />
         <x-destination-card :href="route('favorites.index')" title="Mes favoris" description="Retrouver les annonces que vous avez enregistrées." icon="heart" />
         <x-destination-card :href="route('messages.index')" title="Messagerie" description="Retrouver vos échanges avec les acheteurs et les vendeurs." icon="chat" />

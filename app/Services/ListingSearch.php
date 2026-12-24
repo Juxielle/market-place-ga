@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Listing;
+use App\Models\ListingDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListingSearch
@@ -10,7 +11,7 @@ class ListingSearch
     public function query(array $filters = []): Builder
     {
         $query = Listing::visible()->with([
-            'category.parent', 'location.parent', 'cover', 'owner.professionalProfile', 'collectionRecord',
+            'category.parent', 'location.parent', 'cover', 'owner.professionalProfile', 'collectionRecord', 'values.definition',
             'images' => fn ($images) => $images->limit(6),
         ]);
 
@@ -45,11 +46,15 @@ class ListingSearch
         if (isset($filters['max_price'])) {
             $query->where('price', '<=', $filters['max_price']);
         }
-        foreach ($filters['attributes'] ?? [] as $code => $value) {
-            if ($value === null || $value === '') {
-                continue;
-            }
-
+        $attributes = array_filter($filters['attributes'] ?? [], fn ($value) => filled($value));
+        if (($filters['category'] ?? null) === 'electronique' && array_intersect(array_keys($attributes), ListingDetails::TECH_FIELDS)) {
+            // Older listings may still have technical values for non-technical products.
+            $query->where(fn (Builder $offers) => $offers->where('transaction_type', '!=', 'sale')
+                ->orWhereHas('values', fn (Builder $attribute) => $attribute
+                    ->whereHas('definition', fn (Builder $definition) => $definition->where('code', 'type_produit'))
+                    ->whereIn('value', ListingDetails::TECH)));
+        }
+        foreach ($attributes as $code => $value) {
             $query->whereHas('values', fn (Builder $attribute) => $attribute
                 ->whereHas('definition', fn (Builder $definition) => $definition->where('code', $code))
                 ->where('value', $value));

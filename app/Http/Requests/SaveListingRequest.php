@@ -57,6 +57,18 @@ class SaveListingRequest extends FormRequest
 
         $category = Category::find($this->integer('category_id'));
         $definitions = $category?->definitions()->get() ?? collect();
+        $transaction = $this->input('transaction_type');
+        $profile = $category && is_string($transaction)
+            ? ListingDetails::profile($category->slug, $category->parent?->slug, $transaction)
+            : null;
+        $product = $definitions->firstWhere('code', 'type_produit');
+        $kind = $product ? $this->input('attributes.'.$product->id) : null;
+        $technical = $category?->slug === 'electronique' && in_array($kind, ListingDetails::TECH, true);
+        $codes = ListingDetails::codes($profile, $technical);
+        if ($codes !== null) {
+            $definitions = $definitions->whereIn('code', $codes);
+            $rules['negotiable'] = ['prohibited'];
+        }
         $rules['attributes'] = $definitions->isEmpty()
             ? ['nullable', 'array', 'max:0']
             : ['nullable', 'array:'.$definitions->pluck('id')->implode(',')];
@@ -70,14 +82,13 @@ class SaveListingRequest extends FormRequest
             $rules['attributes.'.$definition->id] = [$definition->required ? 'required' : 'nullable', ...$valueRules];
         }
 
-        $transaction = $this->input('transaction_type');
-        $profile = $category && is_string($transaction)
-            ? ListingDetails::profile($category->slug, $category->parent?->slug, $transaction)
-            : null;
         if (! $profile) {
             return $rules + ['rental_details' => ['prohibited'], 'rental_contacts' => ['prohibited']];
         }
 
+        if ($profile === 'house') {
+            $rules['description'] = ['exclude'];
+        }
         $fields = array_merge(...array_values(ListingDetails::groups($profile)));
         $rules['rental_details'] = ['nullable', 'array:'.implode(',', array_keys($fields))];
         foreach ($fields as $key => [$label, $type]) {
@@ -110,15 +121,17 @@ class SaveListingRequest extends FormRequest
                 $rules['rental_details.previous_price'][] = 'gt:price';
             }
             $rules['price'][] = 'required_with:rental_details.previous_price';
-            $product = $definitions->firstWhere('code', 'type_produit');
-            $kind = $product ? $this->input('attributes.'.$product->id) : null;
-            if ($category->slug !== 'electronique' || ! is_string($kind) || ! in_array(strtolower($kind), array_map('strtolower', ListingDetails::TECH), true)) {
+            if ($product && isset(ListingDetails::PRODUCTS[$category->slug])) {
+                $rules['attributes.'.$product->id][] = Rule::in(ListingDetails::PRODUCTS[$category->slug]);
+            }
+            if (! $technical) {
                 $rules['rental_details.ram'] = ['prohibited'];
             }
         }
 
-        $rules['rental_contacts'] = ['nullable', 'array:phone_1,phone_2,phone_3,whatsapp,consent'];
-        foreach (['phone_1', 'phone_2', 'phone_3', 'whatsapp'] as $field) {
+        $contacts = $profile === 'house' ? ['phone_1', 'phone_2', 'phone_3', 'whatsapp'] : ['phone_1', 'whatsapp'];
+        $rules['rental_contacts'] = ['nullable', 'array:'.implode(',', $contacts).',consent'];
+        foreach ($contacts as $field) {
             $rules["rental_contacts.$field"] = ['nullable', 'string', HouseRental::PHONE_RULE];
         }
         if ($this->anyFilled(['rental_contacts.phone_1', 'rental_contacts.phone_2', 'rental_contacts.phone_3', 'rental_contacts.whatsapp'])) {

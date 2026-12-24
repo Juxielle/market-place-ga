@@ -1,6 +1,7 @@
 @php
     use App\Models\ListingDetails;
 
+    $creating = ! $listing->exists && ! $collecting;
     $profiles = [];
     foreach ($categoryGroups as $group) {
         foreach ($group->children as $child) {
@@ -43,11 +44,17 @@
 
         <form method="post" enctype="multipart/form-data"
             action="{{ $listing->exists ? route('owner.listings.update', $listing->reference) : route($collecting ? 'collection.store' : 'owner.listings.store') }}"
+            @if ($creating) data-listing-wizard data-errors="{{ json_encode($errors->keys()) }}" @endif
             class="grid gap-3"
             x-data="{ category: @js(is_scalar($selectedCategory) ? (string) $selectedCategory : ''), type: @js(is_scalar($selectedType) ? $selectedType : ''),
                 locality: @js(is_scalar($selectedLocation) ? (string) $selectedLocation : ''),
                 get needsDistrict() { return @js($communeIds).includes(this.locality) },
-                profiles: @js($profiles), prices: @js($prices),
+                profiles: @js($profiles),
+                codes: @js(collect(array_keys($prices))->mapWithKeys(fn ($key) => [$key => ListingDetails::codes($key)])),
+                allowed(code) {
+                    return !this.profile || this.codes[this.profile].includes(code)
+                        || (this.profile === 'product' && this.technical && @js(ListingDetails::TECH_FIELDS).includes(code))
+                }, prices: @js($prices),
                 productType: @js(is_string($productType) ? $productType : ''),
                 get profile() { return this.profiles[this.category]?.[this.type] || '' },
                 get technical() { return this.category === @js((string) $electronics?->id) && @js(ListingDetails::TECH).some(name => name.toLowerCase() === this.productType.trim().toLowerCase()) }
@@ -55,144 +62,154 @@
             @csrf
             @if ($listing->exists) @method('PATCH') @endif
 
-            <x-panel padding="p-4" title="Informations générales">
-                <div class="market-fields">
-                    @if ($collecting)
-                        <div class="market-fields field-wide rounded-xl border border-market-line bg-market-paper/50 p-3">
-                            <label class="grid gap-1.5 text-sm font-semibold">Source
-                                <select name="source" required class="market-input">
-                                    @foreach (\App\Models\CollectionRecord::SOURCES as $key => $label)
-                                        <option value="{{ $key }}" @selected(old('source') === $key)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </label>
-                            <x-field name="owner_name" label="Nom du propriétaire (privé)" required maxlength="150" />
-                            <x-field wide name="owner_contact" label="Coordonnées du propriétaire (privées)" required maxlength="200" />
-                        </div>
-                    @endif
-
-                    <x-field wide name="title" label="Titre ou libellé" :value="$listing->title" required maxlength="120" />
-
-                    <div class="grid gap-1.5">
-                        <label for="category_id" class="text-sm font-semibold text-market-ink">Sous-catégorie</label>
-                        <select id="category_id" name="category_id" x-model="category" required class="market-input">
-                            <option value="">Choisir une sous-catégorie</option>
-                            @foreach ($categoryGroups as $group)
-                                <optgroup label="{{ $group->name }}">
-                                    @foreach ($group->children as $child)
-                                        <option value="{{ $child->id }}" @selected($selectedCategory == $child->id)>{{ $child->name }}</option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="grid gap-1.5">
-                        <label for="transaction_type" class="text-sm font-semibold text-market-ink">Type de transaction</label>
-                        <select id="transaction_type" name="transaction_type" x-model="type" required class="market-input">
-                            @foreach (\App\Models\Listing::TYPES as $type => $label)
-                                @if ($type !== 'free' || config('marketplace.free_offers'))
-                                    <option value="{{ $type }}" @selected(old('transaction_type', $listing->transaction_type) === $type)>{{ $label }}</option>
-                                @endif
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="field-wide grid gap-1.5">
-                        <label for="description" class="text-sm font-semibold text-market-ink">Description</label>
-                        <textarea id="description" name="description" rows="3" maxlength="10000" required class="market-input">{{ old('description', $listing->description) }}</textarea>
-                    </div>
-                </div>
-            </x-panel>
-
-            @foreach ($categoryGroups->flatMap->children as $child)
-                @if ($child->definitions->isNotEmpty())
-                    <fieldset x-show="category === '{{ $child->id }}'" x-bind:disabled="category !== '{{ $child->id }}'" class="market-card market-fields p-4">
-                        <legend class="px-1 text-lg font-bold tracking-tight">Caractéristiques · {{ $child->name }}</legend>
-                        @foreach ($child->definitions as $definition)
-                            @php($value = old('attributes.'.$definition->id, $currentValues->get($definition->id)))
-                            <label class="grid min-w-0 gap-1.5 text-sm font-semibold" for="attribute-{{ $definition->id }}">
-                                @if (in_array($definition->code, ['marque', 'modele']))
-                                    <span x-text="['vehicle','hire'].includes(profile) ? @js(ListingDetails::labels('vehicle')[$definition->code]) : @js($definition->label)">{{ $definition->label }}</span>
-                                @else
-                                    {{ $definition->label }}
-                                @endif
-                                @if ($definition->type === 'choice')
-                                    <select class="market-input" id="attribute-{{ $definition->id }}" name="attributes[{{ $definition->id }}]" @required($definition->required)>
-                                        <option value="">Choisir</option>
-                                        @foreach ($definition->options ?? [] as $option)<option @selected($value === $option)>{{ $option }}</option>@endforeach
-                                    </select>
-                                @else
-                                    <input class="market-input" id="attribute-{{ $definition->id }}" name="attributes[{{ $definition->id }}]" type="{{ $definition->type === 'integer' ? 'number' : 'text' }}" value="{{ is_scalar($value) ? $value : '' }}" @required($definition->required)
-                                        @if ($definition->id === $productId) x-model="productType" @endif
-                                        @if ($definition->code === 'type_produit' && isset(ListingDetails::PRODUCTS[$child->slug])) list="types-{{ $child->id }}" @endif>
-                                    @if ($definition->code === 'type_produit' && isset(ListingDetails::PRODUCTS[$child->slug]))
-                                        <datalist id="types-{{ $child->id }}">
-                                            @foreach (ListingDetails::PRODUCTS[$child->slug] as $product)
-                                                <option value="{{ $product }}"></option>
-                                            @endforeach
-                                        </datalist>
-                                    @endif
-                                @endif
-                            </label>
-                        @endforeach
-                    </fieldset>
-                @endif
-            @endforeach
-
-            <x-panel padding="p-4" title="Localisation et prix">
-                <div class="market-fields">
-                    <div class="grid gap-1.5">
-                        <label for="location_id" class="text-sm font-semibold text-market-ink">Ville / commune et quartier</label>
-                        <select id="location_id" name="location_id" x-model="locality" required class="market-input">
-                            <option value="">Choisir une localisation</option>
-                            @foreach ($communes as $commune)
-                                <option value="{{ $commune->id }}" @selected($selectedLocation == $commune->id)>{{ $commune->name }}</option>
-                                @foreach ($commune->children as $district)
-                                    <option value="{{ $district->id }}" @selected($selectedLocation == $district->id)>{{ $commune->name }} · {{ $district->name }}</option>
-                                @endforeach
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <fieldset x-show="type !== 'free'" x-bind:disabled="type === 'free'" class="grid gap-2">
-                        <label class="grid gap-1.5 text-sm font-semibold" for="price">
-                            <span x-text="(prices[profile] || 'Prix facultatif') + ' (FCFA)'">{{ $prices[$selectedProfile] ?? 'Prix facultatif' }} (FCFA)</span>
-                            @php($enteredPrice = old('price', $listing->price))
-                            <input id="price" name="price" type="number" min="1" max="999999999999" value="{{ is_scalar($enteredPrice) ? $enteredPrice : '' }}" class="market-input">
-                        </label>
-                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="negotiable" value="1" @checked(old('negotiable', $listing->negotiable))> Prix négociable</label>
-                    </fieldset>
-                </div>
-            </x-panel>
-
-            @if ($profiles)
-                @include('owner.listings.detail-fields')
+            @if ($creating)
+                @include('owner.listings.progress')
             @endif
 
-            <x-panel padding="p-4" title="Photos">
-                <div class="grid gap-3">
-                    <div class="grid gap-1.5">
-                        <label for="photos" class="text-sm font-semibold text-market-ink">Ajouter des photos</label>
-                        <input id="photos" type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" class="market-input text-sm">
-                        <p id="photo-help" class="text-sm text-market-muted">Jusqu’à {{ config('marketplace.max_listing_images') }} photos par annonce, 4 Mo et 4 000 × 4 000 pixels par photo.</p>
-                    </div>
-                    @if ($listing->exists && $listing->images->isNotEmpty())
-                        <fieldset class="grid grid-cols-2 gap-3 border-t border-market-line pt-4 sm:grid-cols-3">
-                            <legend class="mb-2 text-sm font-semibold">Photos actuelles</legend>
-                            @foreach ($listing->images as $image)
-                                <label class="grid gap-2 text-sm">
-                                    <img class="aspect-square w-full rounded-xl object-cover" src="{{ route('catalog.photo', [$listing->reference, $image->reference, 'thumb']) }}" alt="Photo {{ $loop->iteration }}">
-                                    <span class="flex items-center gap-2"><input type="checkbox" name="remove_images[]" value="{{ $image->reference }}" @checked(in_array($image->reference, (array) old('remove_images', []), true))> Retirer</span>
+            <div data-step="Annonce" class="grid min-w-0 gap-3">
+                <x-panel padding="p-4" title="Informations générales">
+                    <div class="market-fields">
+                        @if ($collecting)
+                            <div class="market-fields field-wide rounded-xl border border-market-line bg-market-paper/50 p-3">
+                                <label class="grid gap-1.5 text-sm font-semibold">Source
+                                    <select name="source" required class="market-input">
+                                        @foreach (\App\Models\CollectionRecord::SOURCES as $key => $label)
+                                            <option value="{{ $key }}" @selected(old('source') === $key)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
                                 </label>
-                            @endforeach
-                        </fieldset>
-                    @endif
-                </div>
-            </x-panel>
+                                <x-field name="owner_name" label="Nom du propriétaire (privé)" required maxlength="150" />
+                                <x-field wide name="owner_contact" label="Coordonnées du propriétaire (privées)" required maxlength="200" />
+                            </div>
+                        @endif
 
-            <div class="flex flex-wrap items-center gap-3">
-                <button type="submit" name="intent" value="save" class="inline-flex min-h-11 items-center justify-center rounded-full border border-market-line bg-white px-5 py-2.5 text-sm font-bold text-market-ink transition hover:border-market-green/50 hover:bg-market-paper">{{ $listing->status === 'published' ? 'Enregistrer les modifications' : 'Enregistrer' }}</button>
+                        <x-field wide name="title" label="Titre ou libellé" :value="$listing->title" required minlength="5" maxlength="120" />
+
+                        <div class="grid gap-1.5">
+                            <label for="category_id" class="text-sm font-semibold text-market-ink">Sous-catégorie</label>
+                            <select id="category_id" name="category_id" x-model="category" required class="market-input">
+                                <option value="">Choisir une sous-catégorie</option>
+                                @foreach ($categoryGroups as $group)
+                                    <optgroup label="{{ $group->name }}">
+                                        @foreach ($group->children as $child)
+                                            <option value="{{ $child->id }}" @selected($selectedCategory == $child->id)>{{ $child->name }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="grid gap-1.5">
+                            <label for="transaction_type" class="text-sm font-semibold text-market-ink">Type de transaction</label>
+                            <select id="transaction_type" name="transaction_type" x-model="type" required class="market-input">
+                                @foreach (\App\Models\Listing::TYPES as $type => $label)
+                                    @if ($type !== 'free' || config('marketplace.free_offers'))
+                                        <option value="{{ $type }}" @selected(old('transaction_type', $listing->transaction_type) === $type)>{{ $label }}</option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                        @unless ($creating)
+                            <div x-show="profile !== 'house'" class="field-wide grid gap-1.5">
+                                <label for="description" class="text-sm font-semibold text-market-ink">Description</label>
+                                <textarea x-bind:disabled="profile === 'house'" id="description" name="description" rows="3" maxlength="10000" required class="market-input">{{ old('description', $listing->description) }}</textarea>
+                            </div>
+                        @endunless
+                    </div>
+                </x-panel>
+                @unless ($creating)
+                    @include('owner.listings.attributes')
+                @endunless
+            </div>
+
+            <div data-step="Lieu et prix" class="grid min-w-0 gap-3">
+                <x-panel padding="p-4" title="Localisation et prix">
+                    <div class="market-fields">
+                        <div class="grid gap-1.5">
+                            <label for="location_id" class="text-sm font-semibold text-market-ink">Ville / commune et quartier</label>
+                            <select id="location_id" name="location_id" x-model="locality" required class="market-input">
+                                <option value="">Choisir une localisation</option>
+                                @foreach ($communes as $commune)
+                                    <option value="{{ $commune->id }}" @selected($selectedLocation == $commune->id)>{{ $commune->name }}</option>
+                                    @foreach ($commune->children as $district)
+                                        <option value="{{ $district->id }}" @selected($selectedLocation == $district->id)>{{ $commune->name }} · {{ $district->name }}</option>
+                                    @endforeach
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <fieldset x-show="type !== 'free'" x-bind:disabled="type === 'free'" class="grid gap-2">
+                            <label class="grid gap-1.5 text-sm font-semibold" for="price">
+                                <span x-text="(prices[profile] || 'Prix facultatif') + ' (FCFA)'">{{ $prices[$selectedProfile] ?? 'Prix facultatif' }} (FCFA)</span>
+                                @php($enteredPrice = old('price', $listing->price))
+                                <input id="price" name="price" type="number" min="1" max="999999999999" value="{{ is_scalar($enteredPrice) ? $enteredPrice : '' }}" class="market-input">
+                            </label>
+                            <label x-show="!profile" class="flex items-center gap-2 text-sm"><input x-bind:disabled="!!profile" type="checkbox" name="negotiable" value="1" @checked(old('negotiable', $listing->negotiable))> Prix négociable</label>
+                        </fieldset>
+                    </div>
+                </x-panel>
+            </div>
+
+            <div data-step="Détails" class="grid min-w-0 gap-3">
+                @if ($creating)
+                    <x-panel x-show="profile !== 'house'" padding="p-4" title="Description">
+                        <div class="field-wide grid gap-1.5">
+                            <label for="description" class="text-sm font-semibold text-market-ink">Décrivez votre offre en 20 caractères minimum</label>
+                            <textarea x-bind:disabled="profile === 'house'" id="description" name="description" rows="5" minlength="20" maxlength="10000" required class="market-input">{{ old('description', $listing->description) }}</textarea>
+                        </div>
+                    </x-panel>
+                    @include('owner.listings.attributes')
+                @endif
+
+                @if ($profiles)
+                    @include('owner.listings.detail-fields')
+                @endif
+            </div>
+
+            <div data-step="Photos et récapitulatif" class="grid min-w-0 gap-3">
+                <x-panel padding="p-4" title="Photos">
+                    <div class="grid gap-3">
+                        <div class="grid gap-1.5">
+                            <label for="photos" class="text-sm font-semibold text-market-ink">Ajouter des photos</label>
+                            <input id="photos" type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" class="market-input text-sm">
+                            <p id="photo-help" class="text-sm text-market-muted">Jusqu’à {{ config('marketplace.max_listing_images') }} photos par annonce, 4 Mo et 4 000 × 4 000 pixels par photo.</p>
+                        </div>
+                        @if ($listing->exists && $listing->images->isNotEmpty())
+                            <fieldset class="grid grid-cols-2 gap-3 border-t border-market-line pt-4 sm:grid-cols-3">
+                                <legend class="mb-2 text-sm font-semibold">Photos actuelles</legend>
+                                @foreach ($listing->images as $image)
+                                    <label class="grid gap-2 text-sm">
+                                        <img class="aspect-square w-full rounded-xl object-cover" src="{{ route('catalog.photo', [$listing->reference, $image->reference, 'thumb']) }}" alt="Photo {{ $loop->iteration }}">
+                                        <span class="flex items-center gap-2"><input type="checkbox" name="remove_images[]" value="{{ $image->reference }}" @checked(in_array($image->reference, (array) old('remove_images', []), true))> Retirer</span>
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                        @endif
+                    </div>
+                </x-panel>
+
+                @if ($creating)
+                    <x-panel padding="p-4" title="Votre annonce en bref">
+                        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                            @foreach (['title' => 'Titre', 'category_id' => 'Catégorie', 'transaction_type' => 'Transaction', 'location_id' => 'Localisation', 'price' => 'Prix', 'photos' => 'Photos sélectionnées'] as $field => $label)
+                                <div class="min-w-0">
+                                    <dt class="text-market-muted">{{ $label }}</dt>
+                                    <dd data-summary="{{ $field }}" class="break-words font-bold"></dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    </x-panel>
+                @endif
+            </div>
+
+            @if ($creating)
+                <div data-navigation hidden class="flex items-center justify-between gap-2">
+                    <button type="button" data-back class="market-chip min-h-11">Précédent</button>
+                    <x-button type="button" data-next>Suivant <x-icon name="arrow-right" class="size-4" /></x-button>
+                </div>
+            @endif
+            <div data-actions class="flex flex-wrap items-center gap-3">
+                <button type="submit" name="intent" value="save" class="inline-flex min-h-11 items-center justify-center rounded-full border border-market-line bg-white px-5 py-2.5 text-sm font-bold text-market-ink transition hover:border-market-green/50 hover:bg-market-paper">{{ $listing->status === 'published' ? 'Enregistrer les modifications' : ($creating ? 'Enregistrer le brouillon' : 'Enregistrer') }}</button>
                 @if (! $collecting && ($listing->status !== 'published' || ! $listing->expires_at?->isFuture()))
                     <x-button type="submit" name="intent" value="publish"><x-icon name="check" class="size-4" /> Publier</x-button>
                 @endif

@@ -26,7 +26,8 @@ class CatalogController extends Controller
         return view('home', [
             'sponsored' => $sponsored,
             'advertisement' => $advertising->impression(),
-            'categories' => Category::whereNull('parent_id')->where('active', true)->orderBy('id')->get(),
+            'categories' => Category::whereNull('parent_id')->where('active', true)->orderBy('id')
+                ->with(['children' => fn ($query) => $query->where('active', true)])->get(),
             'communes' => Location::whereNull('parent_id')->where('country', config('marketplace.country'))
                 ->where('active', true)->orderBy('name')->get(),
             'listings' => $search->query()->limit(8)->get(),
@@ -70,7 +71,7 @@ class CatalogController extends Controller
     public function show(string $reference, ListingSearch $search)
     {
         $listing = Listing::visible()->where('reference', $reference)
-            ->with(['category.parent', 'category.definitions', 'location.parent', 'images', 'values',
+            ->with(['category.parent', 'category.definitions', 'location.parent', 'images', 'values.definition',
                 'owner.professionalProfile', 'collectionRecord'])
             ->withExists(['favorites as is_favorite' => fn ($favorites) => $favorites->where('favorites.user_id', auth()->id() ?? 0)])
             ->firstOrFail();

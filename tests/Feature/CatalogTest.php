@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\HouseRental;
 use App\Models\Listing;
+use App\Models\ListingDetails;
 use App\Models\Location;
 use App\Models\User;
 use Database\Seeders\CatalogSeeder;
@@ -69,7 +70,7 @@ class CatalogTest extends TestCase
         $this->get(route('owner.listings.edit', $listing->reference))->assertOk()
             ->assertSee('Repère fictif')->assertSee($contacts['whatsapp']);
         $this->get($public)->assertOk()
-            ->assertSee('Ozangué, Libreville')->assertSee('/ mois')->assertSee('1er niveau')
+            ->assertSee('Ozangué, Libreville')->assertSee('Quartier')->assertSee('Ville')->assertSee('Adresse')->assertSee('/ mois')->assertSee('1er niveau')
             ->assertSee('40,5 %')->assertSee('0 FCFA / visite')->assertSee('Compteur personnel')
             ->assertSee('tel:'.$contacts['phone_3'])->assertSee('Contacter sur WhatsApp')
             ->assertDontSee($contacts['whatsapp']);
@@ -108,8 +109,15 @@ class CatalogTest extends TestCase
             $this->assertEquals($payload['rental_details'], $listing->rental_details);
             $this->get(route('owner.listings.edit', $listing->reference))->assertOk()->assertSee('Rue des Palmiers');
             $page = $this->get(route('catalog.show', $listing->reference))->assertOk()
-                ->assertSee($expected)->assertSee('Rue des Palmiers')->assertSee('tel:+15550100001')
+                ->assertSee($expected)->assertSee('Ville')->assertSee('Adresse')->assertSee('Rue des Palmiers')->assertSee('tel:+15550100001')
                 ->assertSee('Contacter sur WhatsApp')->assertDontSee('+15550100002');
+            $profile = $listing->detailProfile();
+            foreach (ListingDetails::groups($profile) as $fields) {
+                foreach ($fields as [$label]) {
+                    $page->assertSeeText($label);
+                }
+            }
+            $page->assertSeeText(ListingDetails::PRICES[$profile]);
             if ($slug === 'electronique') {
                 $page->assertSee('16 Go')->assertSee('Smartphone')->assertSee('<del', false);
             }
@@ -223,6 +231,45 @@ class CatalogTest extends TestCase
         $this->get('/annonces?q=recette')->assertOk()->assertSee('<meta name="robots" content="noindex, follow">', false);
     }
 
+    public function test_unlisted_attributes_are_rejected_by_offer_type(): void
+    {
+        $this->actingAs(User::factory()->create());
+        foreach ([
+            ['maisons', 'rental', 'surface'],
+            ['terrains', 'sale', 'titre_foncier'],
+            ['voitures', 'rental', 'kilometrage'],
+            ['motos', 'sale', 'annee'],
+            ['electronique', 'sale', 'etat'],
+            ['plomberie', 'service', 'devis'],
+        ] as [$slug, $transaction, $code]) {
+            $category = Category::whereSlug($slug)->firstOrFail();
+            $field = $category->definitions()->where('code', $code)->firstOrFail();
+            $this->post(route('owner.listings.store'), array_replace($this->listingData(), [
+                'category_id' => $category->id,
+                'transaction_type' => $transaction,
+                'attributes' => [$field->id => '1'],
+                'intent' => 'save',
+            ]))->assertSessionHasErrors('attributes');
+            $this->getJson('/api/v1/listings?'.http_build_query([
+                'category' => $slug, 'transaction' => $transaction, 'attributes' => [$code => '1'],
+            ]))->assertUnprocessable()->assertJsonValidationErrors('attributes.'.$code);
+        }
+    }
+
+    public function test_printers_reject_technical_attributes(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $category = Category::whereSlug('electronique')->firstOrFail();
+        $ids = $category->definitions->pluck('id', 'code');
+        $this->post(route('owner.listings.store'), array_replace($this->listingData(), [
+            'category_id' => $category->id,
+            'transaction_type' => 'sale',
+            'attributes' => [$ids['type_produit'] => 'Imprimante', $ids['marque'] => 'Exemple'],
+            'rental_details' => ['ram' => '8 Go'],
+            'intent' => 'save',
+        ]))->assertSessionHasErrors(['attributes', 'rental_details.ram']);
+    }
+
     public function test_extended_product_attributes_are_optional_filterable_and_category_specific(): void
     {
         $category = Category::where('slug', 'electronique')->firstOrFail();
@@ -232,20 +279,23 @@ class CatalogTest extends TestCase
             'title' => 'Ordinateur de recette',
             'category_id' => $category->id,
             'transaction_type' => 'sale',
-            'attributes' => [$definitions['etat'] => 'Reconditionné', $definitions['marque'] => 'Marque de recette'],
+            'attributes' => [$definitions['type_produit'] => 'Ordinateur', $definitions['marque'] => 'Marque de recette'],
             'intent' => 'publish',
         ]);
 
         $this->actingAs($owner)->get(route('owner.listings.create'))->assertOk()->assertSee('Capacité de stockage');
-        $this->post(route('owner.listings.store'), array_replace($listing, ['attributes' => [$definitions['etat'] => 'Invalide']]))
-            ->assertSessionHasErrors('attributes.'.$definitions['etat']);
+        $this->post(route('owner.listings.store'), array_replace($listing, ['attributes' => [$definitions['type_produit'] => 'Invalide']]))
+            ->assertSessionHasErrors('attributes.'.$definitions['type_produit']);
         $this->post(route('owner.listings.store'), $listing)->assertSessionHasNoErrors()->assertRedirect();
         $product = Listing::where('title', $listing['title'])->firstOrFail();
         $this->get(route('catalog.show', $product->reference))->assertOk()
-            ->assertSeeInOrder(['Caractéristiques', 'Reconditionné', 'Capacité de stockage', 'Non renseigné', 'Description'])
-            ->assertSee('Marque de recette')->assertDontSee('Pointure');
+            ->assertSeeInOrder(['Caractéristiques', 'Ordinateur', 'Capacité de stockage', 'Non renseigné', 'Description'])
+            ->assertSee('Marque de recette')->assertDontSee('Pointure')
+            ->assertDontSee('id="listing-characteristics"', false)->assertDontSee('Détails de l’annonce')
+            ->assertDontSee('Voir les caractéristiques')->assertSee('Tout voir');
         $filters = array_fill_keys($definitions->keys()->all(), '');
-        $filters['etat'] = 'Reconditionné';
+        $filters['type_produit'] = 'Ordinateur';
+        $filters['marque'] = 'Marque de recette';
         $this->get(route('catalog.index', ['category' => 'electronique', 'attributes' => $filters]))
             ->assertOk()->assertSee($listing['title']);
 
@@ -310,15 +360,33 @@ class CatalogTest extends TestCase
         }
 
         $camera = $listings->firstWhere('title', '[Démo] Appareil photo hybride avec objectif');
+        $footer = 'Exemple fictif. Illustrations générées par IA.';
+        $this->assertStringNotContainsString($footer, $camera->getRawOriginal('description'));
+        $camera->update(['description' => $camera->description."\n\n".$footer]);
         $this->get(route('catalog.show', $camera->reference))->assertOk()
-            ->assertSee('Carte SD 64 Go incluse')->assertDontSee('Non renseigné');
+            ->assertDontSee($footer)->assertSee('Caractéristiques')
+            ->assertDontSee('Carte SD 64 Go incluse')->assertDontSee('>RAM<', false)
+            ->assertSee('Prix barré')->assertSee('Unité de garantie')->assertSee('Adresse')->assertSee('Non renseigné');
+        $this->getJson('/api/v1/listings/'.$camera->reference)->assertOk()
+            ->assertJsonMissingPath('data.attributes.stockage')->assertJsonMissingPath('data.attributes.etat');
+        $plumber = $listings->first(fn ($listing) => $listing->category->slug === 'plomberie');
+        $this->get(route('catalog.show', $plumber->reference))->assertOk()
+            ->assertSee('Métier')->assertSee('Services proposés')->assertSee('Diagnostic et dépannage de fuites')
+            ->assertSee('Ville')->assertSee('Adresse')->assertDontSee('Intervention d’urgence');
+        $moto = $listings->first(fn ($listing) => $listing->category->slug === 'motos');
+        $this->get(route('catalog.show', $moto->reference))->assertOk()
+            ->assertSee('Marques disponibles')->assertSee('Modèles disponibles')->assertSee('Catégories disponibles')
+            ->assertSee('Routière urbaine')->assertSee('Véhicule unique')->assertDontSee('Cylindrée');
         $studio = $listings->firstWhere('title', '[Démo] Studio à louer à Ozangué');
         $rentalFields = array_merge(...array_values(HouseRental::GROUPS));
         $this->assertEqualsCanonicalizing(array_keys($rentalFields), array_keys($studio->rental_details));
+        $this->assertSame('Ozangué', $studio->detailGroups()['Adresse publique']['district'][2]);
+        $this->assertSame('Libreville', $studio->detailGroups()['Adresse publique']['city'][2]);
         $this->get(route('catalog.show', $studio->reference))->assertOk()
             ->assertSee('Juste après la Gaboprix')->assertSee('140 000 FCFA')->assertSee('40 %')
-            ->assertSee('5 000 FCFA / visite')->assertSee('Coordonnées fictives')->assertSee('+1 202 555 0104')
-            ->assertDontSee('id="listing-characteristics"', false)->assertDontSee('id="listing-description"', false)
+            ->assertSee('5 000 FCFA / visite')->assertSee('Coordonnées fictives')->assertSeeInOrder(['+241 74 00 00 01', '+241 66 00 00 02', '+241 77 00 00 03', '+241 62 00 00 04'])
+            ->assertDontSee('id="listing-characteristics"', false)->assertSee('id="listing-description"', false)
+            ->assertSee('id="listing-price"', false)->assertSee('id="listing-facts"', false)
             ->assertDontSee('Contacter sur WhatsApp')->assertDontSee('href="tel:', false);
     }
 

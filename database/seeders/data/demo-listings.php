@@ -46,10 +46,10 @@ return [
             'terms' => 'Loyer + caution + frais d’agence',
         ],
         'contacts' => [
-            'Téléphone 1' => '+1 202 555 0101',
-            'Téléphone 2' => '+1 202 555 0102',
-            'Téléphone 3' => '+1 202 555 0103',
-            'WhatsApp' => '+1 202 555 0104',
+            'Téléphone 1' => '+241 74 00 00 01',
+            'Téléphone 2' => '+241 66 00 00 02',
+            'Téléphone 3' => '+241 77 00 00 03',
+            'WhatsApp' => '+241 62 00 00 04',
         ],
     ]],
     ['immo-1', 'appartements', 'libreville', 'rental', 'Appartement lumineux avec balcon', 450000, 'Appartement meublé de trois pièces avec balcon, séjour traversant et cuisine équipée. Le tarif présenté correspond à un mois de location.', [

@@ -51,6 +51,9 @@ class SaveListing
                 $listing->negotiable = (bool) ($data['negotiable'] ?? false);
                 // The original rental columns also store the other profiles' structured fields and encrypted phones.
                 $profile = $listing->detailProfile();
+                if ($profile === 'house') {
+                    $listing->description ??= '';
+                }
                 $previous = $listing->isDirty(['category_id', 'transaction_type']) ? [] : $listing->rental_details;
                 $listing->rental_details = $profile
                     ? (array_filter($data['rental_details'] ?? $previous ?? [], fn ($value) => $value !== null) ?: null)

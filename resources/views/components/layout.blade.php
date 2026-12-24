@@ -34,8 +34,8 @@
     <a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Aller au contenu</a>
 
     <header x-data="{ menu: false, search: false }" class="sticky top-0 z-40 border-b border-market-line/80 bg-white/95 backdrop-blur">
-        <div class="mx-auto max-w-7xl px-4 sm:px-7 lg:px-10">
-            <div class="flex h-16 items-center gap-3 sm:gap-4">
+        <div class="mx-auto max-w-[1440px] px-3 sm:px-5 lg:px-7">
+            <div class="flex h-14 items-center gap-3 sm:gap-4">
                 <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
                     <span aria-hidden="true" class="grid size-9 place-items-center rounded-2xl bg-market-green text-sm font-extrabold text-market-gold shadow-sm">{{ mb_strtoupper(mb_substr(config('app.name'), 0, 1)) }}</span>
                     <span class="hidden min-[380px]:inline">{{ config('app.name') }}</span>
@@ -141,12 +141,12 @@
         $workspace = auth()->user()?->hasVerifiedEmail()
             && (request()->is('mon-compte', 'mon-compte/*', 'administration', 'administration/*') || request()->routeIs('messages.*'));
     @endphp
-    <main id="content" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-7 sm:py-9 lg:px-10">
+    <main id="content" class="mx-auto w-full max-w-[1440px] flex-1 px-3 py-3 sm:px-5 sm:py-4 lg:px-7">
         @if (session('status'))
-            <p role="status" class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">{{ session('status') }}</p>
+            <p role="status" class="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">{{ session('status') }}</p>
         @endif
         @if (isset($errors) && $errors->any())
-            <div role="alert" class="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950">
+            <div role="alert" class="mb-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950">
                 <p class="font-semibold">Vérifiez les informations saisies.</p>
                 <ul class="mt-1 list-disc space-y-1 pl-5">
                     @foreach (array_unique($errors->all()) as $error)
@@ -156,7 +156,7 @@
             </div>
         @endif
         @if ($workspace)
-            <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+            <div class="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-5">
                 <x-workspace-nav />
                 <div class="min-w-0">{{ $slot }}</div>
             </div>
@@ -165,8 +165,8 @@
         @endif
     </main>
 
-    <footer class="mt-12 border-t border-market-line bg-white">
-        <div class="mx-auto max-w-7xl px-4 py-10 sm:px-7 lg:px-10">
+    <footer class="mt-5 border-t border-market-line bg-white">
+        <div class="mx-auto max-w-[1440px] px-3 py-6 sm:px-5 lg:px-7">
             <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <a href="{{ route('home') }}" class="flex items-center gap-2.5 text-lg font-bold tracking-tight">
@@ -208,7 +208,7 @@
                     </ul>
                 </div>
             </div>
-            <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-market-line pt-5 text-xs text-market-muted">
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-market-line pt-5 text-xs text-market-muted">
                 <p>© {{ date('Y') }} {{ config('app.name') }}. Tous droits réservés.</p>
                 <p>Fait pour le Gabon · Prix en FCFA</p>
             </div>

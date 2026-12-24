@@ -19,9 +19,9 @@
                     @csrf
                     @if ($mode === 'reset')<input type="hidden" name="token" value="{{ $token }}">@endif
                     @if ($mode === 'register')<x-field name="name" label="Nom" autocomplete="name" required maxlength="100" />@endif
-                    <x-field :wide="in_array($mode, ['forgot', 'reset'], true)" name="email" label="Adresse e-mail" type="email" autocomplete="email" :value="$mode === 'reset' && is_string(request('email')) ? request('email') : ''" required maxlength="254" />
+                    <x-field :wide="$mode !== 'register'" name="email" label="Adresse e-mail" type="email" autocomplete="email" :value="$mode === 'reset' && is_string(request('email')) ? request('email') : ''" required maxlength="254" />
                     @if ($mode !== 'forgot')
-                        <x-field name="password" label="Mot de passe" type="password" :autocomplete="$mode === 'login' ? 'current-password' : 'new-password'" required />
+                        <x-field :wide="$mode === 'login'" name="password" label="Mot de passe" type="password" :autocomplete="$mode === 'login' ? 'current-password' : 'new-password'" required />
                     @endif
                     @if (in_array($mode, ['register', 'reset'], true))
                         <x-field name="password_confirmation" label="Confirmer le mot de passe" type="password" autocomplete="new-password" required />

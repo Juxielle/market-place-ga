@@ -1,5 +1,5 @@
 <form method="get" action="{{ route('catalog.index') }}" class="grid gap-3 px-4 py-3"
-    x-data="{ commune: @js($filters['commune'] ?? ''), category: @js($filters['category'] ?? '') }">
+    x-data="{ transaction: @js($filters['transaction'] ?? ''), commune: @js($filters['commune'] ?? ''), category: @js($filters['category'] ?? '') }">
     @if ($errors->any())
         <ul role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-900">
             @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
@@ -12,13 +12,13 @@
         <legend class="text-xs font-bold tracking-[0.08em] text-market-muted uppercase">Transaction</legend>
         <div class="grid grid-cols-2 gap-1.5">
             <label class="cursor-pointer">
-                <input type="radio" name="transaction" value="" class="peer sr-only" @checked(! filled($filters['transaction'] ?? null))>
+                <input type="radio" x-model="transaction" name="transaction" value="" class="peer sr-only" @checked(! filled($filters['transaction'] ?? null))>
                 <span class="flex min-h-9 items-center justify-center rounded-full border border-market-line px-2 text-xs font-semibold transition peer-checked:border-market-green peer-checked:bg-market-green peer-checked:text-white hover:border-market-green/40">Tous</span>
             </label>
             @foreach (\App\Models\Listing::TYPES as $type => $label)
                 @if ($type !== 'free' || config('marketplace.free_offers'))
                     <label class="cursor-pointer">
-                        <input type="radio" name="transaction" value="{{ $type }}" class="peer sr-only" @checked(($filters['transaction'] ?? '') === $type)>
+                        <input type="radio" x-model="transaction" name="transaction" value="{{ $type }}" class="peer sr-only" @checked(($filters['transaction'] ?? '') === $type)>
                         <span class="flex min-h-9 items-center justify-center rounded-full border border-market-line px-2 text-xs font-semibold transition peer-checked:border-market-green peer-checked:bg-market-green peer-checked:text-white hover:border-market-green/40">{{ $label }}</span>
                     </label>
                 @endif
@@ -88,29 +88,50 @@
         </div>
     </details>
 
-    @foreach ($groups->flatMap->children as $child)
-        @if ($child->definitions->isNotEmpty())
-            <fieldset x-show="category === @js($child->slug)" x-bind:disabled="category !== @js($child->slug)"
-                @if (($filters['category'] ?? '') !== $child->slug) style="display:none" @endif
-                @disabled(($filters['category'] ?? '') !== $child->slug)
-                class="grid gap-3 rounded-2xl border border-market-line bg-market-paper p-3">
-                <legend class="px-1 text-xs font-bold tracking-[0.08em] text-market-muted uppercase">{{ $child->name }}</legend>
-                @foreach ($child->definitions as $definition)
-                    <label class="grid gap-1 text-sm">{{ $definition->label }}
-                        @if ($definition->type === 'choice')
-                            <select class="market-input" name="attributes[{{ $definition->code }}]">
-                                <option value="">Toutes les valeurs</option>
-                                @foreach ($definition->options ?? [] as $option)
-                                    <option @selected(($filters['attributes'][$definition->code] ?? '') === $option)>{{ $option }}</option>
-                                @endforeach
-                            </select>
-                        @else
-                            <input class="market-input" name="attributes[{{ $definition->code }}]" type="{{ $definition->type === 'integer' ? 'number' : 'text' }}" value="{{ $filters['attributes'][$definition->code] ?? '' }}">
-                        @endif
-                    </label>
-                @endforeach
-            </fieldset>
-        @endif
+    @foreach ($groups as $parentGroup)
+        @foreach ($parentGroup->children as $child)
+            @php
+                $codes = null;
+                $restricted = [];
+                foreach (['', ...array_keys(\App\Models\Listing::TYPES)] as $transaction) {
+                    $profile = \App\Models\ListingDetails::filterProfile($child->slug, $parentGroup->slug, $transaction);
+                    if ($profile) {
+                        $restricted[] = $transaction;
+                        $codes = \App\Models\ListingDetails::codes($profile, $child->slug === 'electronique');
+                    }
+                }
+            @endphp
+            @if ($child->definitions->isNotEmpty())
+                <fieldset x-data="{ kind: @js($filters['attributes']['type_produit'] ?? ''),
+                    disabledFor(code, transactions) {
+                        return transactions.includes(this.transaction)
+                            || (@js($child->slug === 'electronique') && @js($restricted).includes(this.transaction)
+                                && @js(\App\Models\ListingDetails::TECH_FIELDS).includes(code) && !!this.kind
+                                && !@js(\App\Models\ListingDetails::TECH).includes(this.kind))
+                    } }"
+                    x-show="category === @js($child->slug) @if ($restricted && ! $codes) && !@js($restricted).includes(transaction) @endif" x-bind:disabled="category !== @js($child->slug)"
+                    @if (($filters['category'] ?? '') !== $child->slug) style="display:none" @endif
+                    @disabled(($filters['category'] ?? '') !== $child->slug)
+                    class="grid gap-3 rounded-2xl border border-market-line bg-market-paper p-3">
+                    <legend class="px-1 text-xs font-bold tracking-[0.08em] text-market-muted uppercase">{{ $child->name }}</legend>
+                    @foreach ($child->definitions as $definition)
+                        @php($hiddenFor = $restricted && ! in_array($definition->code, $codes, true) ? $restricted : [])
+                        <label x-show="!disabledFor(@js($definition->code), @js($hiddenFor))" class="grid gap-1 text-sm">{{ $definition->label }}
+                            @if ($definition->type === 'choice')
+                                <select x-bind:disabled="disabledFor(@js($definition->code), @js($hiddenFor))" class="market-input" name="attributes[{{ $definition->code }}]">
+                                    <option value="">Toutes les valeurs</option>
+                                    @foreach ($definition->options ?? [] as $option)
+                                        <option @selected(($filters['attributes'][$definition->code] ?? '') === $option)>{{ $option }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input @if ($definition->code === 'type_produit') x-model="kind" @endif x-bind:disabled="disabledFor(@js($definition->code), @js($hiddenFor))" class="market-input" name="attributes[{{ $definition->code }}]" type="{{ $definition->type === 'integer' ? 'number' : 'text' }}" value="{{ $filters['attributes'][$definition->code] ?? '' }}">
+                            @endif
+                        </label>
+                    @endforeach
+                </fieldset>
+            @endif
+        @endforeach
     @endforeach
 
     @isset($filters['sort'])

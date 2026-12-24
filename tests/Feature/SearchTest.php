@@ -33,6 +33,13 @@ class SearchTest extends TestCase
         $second = Listing::forceCreate(['reference' => (string) Str::ulid(), 'title' => 'Appartement lumineux', 'price' => 240000] + $base);
         $draft = Listing::forceCreate(['reference' => (string) Str::ulid(), 'title' => 'Appartement privé', 'price' => 10000, 'status' => 'draft'] + $base);
 
+        $this->get(route('home'))->assertOk()->assertSee('Bricolage et travaux')
+            ->assertSee(route('catalog.index', ['category' => 'maisons', 'transaction' => 'rental']))
+            ->assertSee('42 m²');
+        $this->get(route('catalog.category', 'immobilier'))->assertOk()
+            ->assertSee(route('catalog.index', ['category' => 'immobilier', 'transaction' => 'rental']));
+        $this->get(route('catalog.show', $first->reference))->assertOk()->assertDontSee('Préparer votre échange')->assertDontSee('les éventuels frais d’agence');
+
         $this->getJson('/api/v1/listings?q=appartement&sort=price_desc')->assertOk()
             ->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.reference', $second->reference)
             ->assertJsonPath('data.1.reference', $first->reference)->assertJsonMissingPath('data.0.owner_id');

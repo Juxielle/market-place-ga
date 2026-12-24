@@ -66,7 +66,7 @@ class DemoCatalogSeeder extends Seeder
                         'owner_id' => null,
                         'category_id' => $definition->id,
                         'location_id' => $locations->get($location)->id,
-                        'description' => $description."\n\nExemple fictif. Illustrations générées par IA.",
+                        'description' => $description,
                         'transaction_type' => $type,
                         'price' => $price,
                         'rental_details' => $rental['details'] ?? null,

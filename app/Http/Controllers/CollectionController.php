@@ -64,7 +64,7 @@ class CollectionController extends Controller
 
     public function show(CollectionRecord $record)
     {
-        $record->load('listing.images', 'listing.category', 'listing.location.parent', 'listing.values.definition', 'authorization', 'claims.claimant');
+        $record->load('listing.images', 'listing.category.definitions', 'listing.category.parent', 'listing.location.parent', 'listing.values.definition', 'authorization', 'claims.claimant');
 
         return response()->view('collection.review', [
             'record' => $record,

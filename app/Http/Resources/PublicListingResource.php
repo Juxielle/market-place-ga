@@ -12,7 +12,7 @@ class PublicListingResource extends JsonResource
         return [
             'reference' => $this->reference,
             'title' => $this->title,
-            'description' => $this->whenLoaded('values', fn () => $this->description),
+            'description' => $this->when(! $this->isHouseRental() && $this->resource->relationLoaded('values'), $this->description),
             'transaction' => $this->transaction_type,
             'category' => ['slug' => $this->category->slug, 'name' => $this->category->name],
             'location' => [
@@ -22,7 +22,7 @@ class PublicListingResource extends JsonResource
             ],
             'price' => $this->price,
             'currency' => $this->currency,
-            'negotiable' => $this->negotiable,
+            'negotiable' => $this->when(! $this->detailProfile(), $this->negotiable),
             'published_at' => $this->published_at->toIso8601String(),
             'url' => route('catalog.show', $this->reference),
             'cover' => $this->cover ? route('catalog.photo', [$this->reference, $this->cover->reference, 'thumb']) : null,
@@ -30,9 +30,7 @@ class PublicListingResource extends JsonResource
                 'thumbnail' => route('catalog.photo', [$this->reference, $image->reference, 'thumb']),
                 'url' => route('catalog.photo', [$this->reference, $image->reference, 'display']),
             ])),
-            'attributes' => $this->whenLoaded('values', fn () => $this->values->mapWithKeys(fn ($value) => [
-                $value->definition->code => $value->value,
-            ])),
+            'attributes' => $this->whenLoaded('values', fn () => $this->visibleValues()),
         ];
     }
 }

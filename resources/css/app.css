@@ -42,11 +42,11 @@
 
 @layer components {
     .workspace-hero {
-        @apply rounded-3xl bg-market-green p-6 text-white sm:p-9;
+        @apply rounded-2xl bg-market-green p-4 text-white sm:p-5;
     }
 
     .workspace-hero h1 {
-        @apply text-3xl font-bold tracking-tight sm:text-4xl;
+        @apply text-2xl font-bold tracking-tight sm:text-3xl;
     }
 
     .market-nav-link {
@@ -74,7 +74,7 @@
     }
 
     .market-card {
-        @apply rounded-3xl border border-market-line bg-white shadow-[0_1px_2px_#1728240a];
+        @apply rounded-2xl border border-market-line bg-white shadow-[0_1px_2px_#1728240a];
     }
 
     .market-input {
@@ -140,5 +140,114 @@
         border-radius: 0.5rem;
         background-color: white;
         padding: 0.5rem 0.75rem;
+    }
+}
+
+@layer components {
+    .offer-layout {
+        display: grid;
+        align-items: start;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .offer-gallery {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .offer-photo {
+        min-width: 0;
+        height: clamp(8rem, 26svh, 17rem);
+    }
+
+    .offer-thumbs {
+        flex: none;
+        flex-direction: column;
+        max-height: clamp(8rem, 26svh, 17rem);
+    }
+
+    .offer-info {
+        overflow-wrap: anywhere;
+    }
+
+    .offer-excerpt {
+        @apply line-clamp-3;
+    }
+
+    .offer-facts:not(.is-expanded) :is(dt, dd) {
+        @apply truncate;
+    }
+
+    @media (min-width: 48rem) {
+        .offer-layout {
+            grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+            gap: 1.25rem;
+        }
+
+        .offer-info {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+        }
+
+        .offer-gallery {
+            flex-direction: column;
+        }
+
+        .offer-photo {
+            height: auto;
+            aspect-ratio: 4 / 3;
+            max-height: 54svh;
+        }
+
+        .offer-thumbs {
+            flex-direction: row;
+            max-height: none;
+        }
+
+        .offer-excerpt {
+            @apply line-clamp-5;
+        }
+    }
+
+    @media (min-width: 64rem) {
+        .offer-layout {
+            grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) clamp(16rem, 22vw, 19rem);
+            gap: clamp(1rem, 1.75vw, 2rem);
+        }
+
+        .offer-info {
+            grid-row: 1;
+        }
+
+        .offer-contact {
+            position: sticky;
+            top: 4.5rem;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    @media (max-height: 44rem) and (max-width: 47.99rem) {
+        .offer-photo, .offer-thumbs {
+            max-height: 20svh;
+        }
+
+        .offer-excerpt {
+            @apply line-clamp-2;
+        }
+
+        .offer-layout {
+            gap: 0.375rem;
+        }
+    }
+
+    @media (max-height: 37rem) and (max-width: 47.99rem) {
+        .offer-excerpt {
+            @apply line-clamp-1;
+        }
+
+        .offer-info h1 {
+            font-size: 1.125rem;
+        }
     }
 }

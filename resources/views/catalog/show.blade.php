@@ -2,18 +2,22 @@
     $isDemo = str_starts_with($listing->title, '[Démo] ');
     $displayTitle = $isDemo ? substr($listing->title, strlen('[Démo] ')) : $listing->title;
     $canonical = route('catalog.show', $listing->reference);
-    $description = \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish($listing->description), 155);
+    $offerText = $listing->description;
+    if ($listing->isHouseRental() && (! $isDemo || blank($offerText))) {
+        $offerText = ($listing->rental_details['kind'] ?? 'Logement').' à louer à '.$listing->location->displayName().'.';
+        if (filled($listing->rental_details['terms'] ?? null)) {
+            $offerText .= ' Modalités de location : '.$listing->rental_details['terms'];
+        }
+    }
+    $description = \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish($offerText), 155);
     $cover = $listing->images->first();
-    $attributeValues = $listing->values->pluck('value', 'category_attribute_id');
+    $detailGroups = $listing->detailGroups();
     $profile = $listing->detailProfile();
-    $labels = \App\Models\ListingDetails::labels($profile ?? '');
     $houseRental = $profile === 'house';
-    $hasRentalDetails = $houseRental && ! empty($listing->rental_details);
     $rentalPhones = $profile && $listing->owner_id ? ($listing->rental_phones ?? []) : [];
     $demoContacts = $houseRental && $isDemo && $listing->owner_id === null ? ($listing->rental_phones ?? []) : [];
-    $characteristics = $listing->category->definitions->sortBy(fn ($definition) => $attributeValues->has($definition->id) ? 0 : 1);
-    if ($houseRental) {
-        $characteristics = $characteristics->filter(fn ($definition) => $attributeValues->has($definition->id));
+    if (! $houseRental) {
+        $rentalPhones = array_intersect_key($rentalPhones, ['phone_1' => true]);
     }
     $photos = $listing->images->map(fn ($image) => route('catalog.photo', [$listing->reference, $image->reference, 'display']))->values();
     $socialImage = $photos->first();
@@ -31,107 +35,74 @@
 @endphp
 <x-layout :title="$displayTitle" :canonical="$canonical" :description="$description"
     :social-image="$socialImage" :structured-data="$structuredData" :noindex="$isDemo">
-    <nav aria-label="Fil d’Ariane" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-market-muted">
+    <nav aria-label="Fil d’Ariane" class="mb-3 hidden flex-wrap items-center gap-2 text-xs md:flex text-market-muted">
         <a class="hover:text-market-green hover:underline" href="{{ route('catalog.index') }}">Annonces</a>
-        <span aria-hidden="true">/</span>
+        <x-icon name="chevron-right" class="size-3 text-market-muted/60" />
         <a class="hover:text-market-green hover:underline" href="{{ route('catalog.category', $listing->category->parent->slug) }}">{{ $listing->category->parent->name }}</a>
-        <span aria-hidden="true">/</span>
+        <x-icon name="chevron-right" class="size-3 text-market-muted/60" />
         <a class="hover:text-market-green hover:underline" href="{{ route('catalog.category', $listing->category->slug) }}">{{ $listing->category->name }}</a>
     </nav>
 
-    <article class="space-y-6 sm:space-y-8">
-        <header>
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-market-green">
-                    <x-icon :name="match ($listing->transaction_type) { 'rental' => 'key', 'service' => 'wrench', default => 'badge-check' }" class="size-3.5" />
-                    {{ \App\Models\Listing::TYPES[$listing->transaction_type] }}
-                </span>
-                @if ($isDemo)
-                    <span class="rounded-full bg-market-gold px-3 py-1 text-xs font-bold text-market-ink">Annonce de démonstration</span>
-                @endif
-                @if ($listing->owner_id === null && $listing->collectionRecord)
-                    <span class="rounded-full bg-market-sand px-3 py-1 text-xs font-bold text-market-green">Annonce collectée</span>
-                @endif
-            </div>
-            <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
-                <h1 class="max-w-4xl break-words text-3xl leading-[1.08] font-bold tracking-tight sm:text-5xl">{{ $displayTitle }}</h1>
-                <button type="button" x-data="{ copied: false, legacyCopy(url) { const field = document.createElement('textarea'); field.value = url; field.style.position = 'fixed'; field.style.opacity = '0'; document.body.appendChild(field); field.select(); try { document.execCommand('copy'); } catch (error) {} field.remove(); }, share() { const url = window.location.href; const done = () => { this.copied = true; setTimeout(() => this.copied = false, 1800); }; if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(url).then(done, () => { this.legacyCopy(url); done(); }); } else { this.legacyCopy(url); done(); } } }"
-                    @click="share()"
-                    class="market-chip shrink-0">
-                    <x-icon name="external" class="size-4" />
-                    <span x-show="! copied">Partager</span>
-                    <span x-show="copied" x-cloak class="text-market-green" role="status">Lien copié</span>
-                </button>
-            </div>
-            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-market-muted">
-                <span class="inline-flex items-center gap-1.5 font-semibold text-market-ink"><x-icon name="map-pin" class="size-4 text-market-green" /> {{ $listing->location->displayName() }}</span>
-                <span class="inline-flex items-center gap-1.5"><x-icon name="grid" class="size-4" /> {{ $listing->category->name }}</span>
-                <span class="inline-flex items-center gap-1.5"><x-icon name="calendar" class="size-4" /> Publiée le {{ $listing->published_at->timezone(config('marketplace.timezone'))->format('d/m/Y') }}</span>
-                <span class="hidden sm:inline">Réf. {{ $listing->reference }}</span>
-            </div>
-        </header>
+    <article class="space-y-4">
+        <div class="offer-layout md:rounded-3xl md:border md:border-market-line md:bg-white md:p-4 md:shadow-[0_4px_18px_#17282408] xl:p-5">
+            @include('catalog.gallery')
 
-        @include('catalog.gallery')
+            <div class="offer-info min-w-0">
+                <header>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-market-green">
+                            <x-icon :name="match ($listing->transaction_type) { 'rental' => 'key', 'service' => 'wrench', default => 'badge-check' }" class="size-3.5" />
+                            {{ \App\Models\Listing::TYPES[$listing->transaction_type] }}
+                        </span>
+                        @if ($isDemo)
+                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900"><span class="max-sm:hidden">Annonce de démonstration</span><span class="sm:hidden">Démo</span></span>
+                        @endif
+                        @if ($listing->owner_id === null && $listing->collectionRecord)
+                            <span class="rounded-full bg-market-sand px-2 py-0.5 text-xs font-bold text-market-green">Annonce collectée</span>
+                        @endif
+                        <button type="button" x-data="{ copied: false, legacyCopy(url) { const field = document.createElement('textarea'); field.value = url; field.style.position = 'fixed'; field.style.opacity = '0'; document.body.appendChild(field); field.select(); try { document.execCommand('copy'); } catch (error) {} field.remove(); }, share() { const url = window.location.href; const done = () => { this.copied = true; setTimeout(() => this.copied = false, 1800); }; if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(url).then(done, () => { this.legacyCopy(url); done(); }); } else { this.legacyCopy(url); done(); } } }"
+                            @click="share()"
+                            class="ml-auto inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-xs font-semibold text-market-green hover:bg-market-paper">
+                            <x-icon name="share" class="size-4" />
+                            <span x-show="! copied">Partager</span>
+                            <span x-show="copied" x-cloak class="text-market-green" role="status">Lien copié</span>
+                        </button>
+                    </div>
+                    <h1 class="mt-1 break-words text-xl font-bold leading-tight tracking-tight md:mt-2 md:text-2xl xl:text-[1.75rem]">{{ $displayTitle }}</h1>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-market-muted">
+                        <span class="inline-flex items-center gap-1.5 font-semibold text-market-ink"><x-icon name="map-pin" class="size-4 text-market-green" /> {{ $listing->location->displayName() }}</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="size-1.5 rounded-full bg-emerald-500 ring-2 ring-emerald-100"></span>Disponible</span>
+                    </div>
+                </header>
 
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)] lg:gap-8">
-            <div class="min-w-0 space-y-6">
-                <section class="market-card p-5 sm:p-6" aria-label="Informations clés">
-                    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                        <div>
-                            <dt class="market-label">Type</dt>
-                            <dd class="mt-1 text-sm font-bold">{{ \App\Models\Listing::TYPES[$listing->transaction_type] }}</dd>
-                        </div>
-                        <div>
-                            <dt class="market-label">Catégorie</dt>
-                            <dd class="mt-1 text-sm font-bold">{{ $listing->category->name }}</dd>
-                        </div>
-                        <div>
-                            <dt class="market-label">Localisation</dt>
-                            <dd class="mt-1 text-sm font-bold">{{ $listing->location->name }}</dd>
-                        </div>
-                        <div>
-                            <dt class="market-label">Statut</dt>
-                            <dd class="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-market-green"><span class="size-2 rounded-full bg-emerald-500"></span> Disponible</dd>
-                        </div>
-                    </dl>
+                <section aria-labelledby="listing-price" class="my-2 flex flex-wrap items-baseline gap-x-2 border-y border-market-line py-1.5 md:my-3 md:py-2.5">
+                    <h2 id="listing-price" class="text-xs font-medium text-market-muted md:w-full">{{ \App\Models\ListingDetails::PRICES[$profile] ?? 'Prix' }}</h2>
+                    @if ($profile === 'product' && isset($listing->rental_details['previous_price']))
+                        <del class="text-market-muted">{{ number_format($listing->rental_details['previous_price'], 0, ',', ' ') }} FCFA</del>
+                    @endif
+                    <p class="break-words text-2xl font-extrabold tracking-tight text-emerald-800 md:text-3xl">{{ $listing->priceLabel() }}@if ($houseRental && $listing->price !== null)<span class="text-base font-semibold text-market-muted"> / mois</span>@endif</p>
+                    @if (! $profile && $listing->negotiable)<p class="mt-1 inline-flex rounded-full bg-market-sand px-2.5 py-1 text-xs font-semibold text-market-green">Prix négociable</p>@endif
                 </section>
 
-                @if (! $hasRentalDetails && $characteristics->isNotEmpty())
-                    <section id="listing-characteristics" class="scroll-mt-24 rounded-3xl border border-market-line bg-white p-5 shadow-sm sm:p-7" aria-labelledby="listing-characteristics-title">
-                        <h2 id="listing-characteristics-title" class="text-xl font-bold sm:text-2xl">Caractéristiques</h2>
-                        <dl class="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-2xl bg-market-line sm:grid-cols-2 lg:grid-cols-3">
-                            @foreach ($characteristics as $definition)
-                                @php($value = $attributeValues->get($definition->id))
-                                <div class="min-w-0 bg-white p-4">
-                                    <dt class="flex items-center gap-2 break-words text-xs font-semibold tracking-wide text-market-muted uppercase">
-                                        <x-icon name="check" class="size-3.5 shrink-0 text-market-green" /> {{ $labels[$definition->code] ?? $definition->label }}
-                                    </dt>
-                                    <dd @class(['mt-1 break-words', 'font-bold' => $value !== null, 'text-sm text-stone-600' => $value === null])>
-                                        {{ $value ?? 'Non renseigné' }}
-                                    </dd>
-                                </div>
-                            @endforeach
-                        </dl>
-                    </section>
-                @endif
+                @include('catalog.detail-groups')
 
-                @if ($profile && $listing->rental_details)
-                    <div class="scroll-mt-24">
-                        @include('catalog.detail-groups')
+                <section class="mt-2 border-t border-market-line pt-2 md:mt-3 md:pt-3" aria-labelledby="listing-description"
+                    x-data="{ expanded: false, clipped: false, measure() { if (!this.expanded) this.clipped = this.$refs.text.scrollHeight > this.$refs.text.clientHeight + 1 } }"
+                    x-init="$nextTick(() => measure())" @resize.window.debounce="measure()">
+                    <div class="flex items-center justify-between">
+                        <h2 id="listing-description" class="flex items-center gap-2 font-bold tracking-tight"><x-icon name="document" class="size-4 text-market-green" /> Description</h2>
+                        <button type="button" x-cloak x-show="clipped" @click="expanded = !expanded" :aria-expanded="expanded"
+                            aria-controls="offer-text" class="market-link text-xs" x-text="expanded ? 'Réduire' : 'Lire la suite'"></button>
                     </div>
-                @endif
+                    <p id="offer-text" x-ref="text" :class="{ 'offer-excerpt': !expanded }" class="mt-1 whitespace-pre-line break-words text-sm leading-5 text-stone-700 md:leading-relaxed">{{ $offerText }}</p>
+                </section>
+            </div>
 
-                @unless ($hasRentalDetails)
-                    <section class="rounded-3xl border border-market-line bg-white p-5 shadow-sm sm:p-7" aria-labelledby="listing-description">
-                        <h2 id="listing-description" class="text-xl font-bold sm:text-2xl">Description</h2>
-                        <p class="mt-3 max-w-3xl whitespace-pre-wrap break-words leading-7 text-stone-800">{{ $listing->description }}</p>
-                    </section>
-                @endunless
-
-                <section class="rounded-3xl border border-market-line bg-white p-5 shadow-sm sm:p-7" aria-labelledby="listing-seller">
-                    <h2 id="listing-seller" class="sr-only">Annonceur</h2>
-                    <div class="flex items-start gap-4">
-                        <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-2xl bg-market-sand text-lg font-bold text-market-green">
+            <aside id="contact" class="offer-contact min-w-0 scroll-mt-20 rounded-2xl border border-[#dbe7df] bg-[#f5f9f6] p-4" aria-labelledby="listing-seller">
+                <section>
+                    <h2 id="listing-seller" class="market-eyebrow mb-4">Annonceur</h2>
+                    <div class="flex items-start gap-2.5">
+                        <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-full bg-market-green text-lg font-bold text-market-gold">
                             @if ($owner)
                                 {{ mb_strtoupper(mb_substr($owner->name, 0, 1)) }}
                             @else
@@ -152,125 +123,91 @@
                             @if ($owner?->created_at)
                                 <p class="mt-1 text-xs text-market-muted">Compte ouvert en {{ $owner->created_at->timezone(config('marketplace.timezone'))->format('m/Y') }}</p>
                             @endif
-                            <ul class="mt-3 grid gap-1.5 text-xs text-market-muted sm:grid-cols-2">
-                                <li class="flex items-center gap-1.5"><x-icon name="shield-check" class="size-3.5 text-market-green" /> Coordonnées protégées</li>
-                                <li class="flex items-center gap-1.5"><x-icon name="chat" class="size-3.5 text-market-green" /> Échange via la plateforme</li>
-                            </ul>
                         </div>
                     </div>
                 </section>
+                <ul class="mt-4 grid gap-2.5 border-t border-market-green/10 pt-4 text-[0.8125rem] text-market-green">
+                    <li class="flex items-center gap-2"><x-icon name="shield-check" class="size-4 text-market-green" /> Coordonnées protégées</li>
+                    <li class="flex items-center gap-2"><x-icon name="chat" class="size-4 text-market-green" /> Échange via la plateforme</li>
+                </ul>
+                @error('body')<p role="alert" class="mt-4 text-sm text-red-800">{{ $message }}</p>@enderror
 
-                @if (auth()->user()?->hasVerifiedEmail() && auth()->id() !== $listing->owner_id && ! auth()->user()?->can('access-backoffice'))
-                    <details class="rounded-2xl border border-market-line bg-white p-4">
-                        <summary class="cursor-pointer text-sm font-semibold text-market-muted hover:text-market-green">Signaler cette annonce</summary>
-                        @include('moderation.errors')
-                        <form method="post" action="{{ route('content.report', $listing->reference) }}" class="mt-3 grid max-w-lg gap-3">
-                            @csrf
-                            <label class="grid gap-1 text-sm font-semibold">Objet du signalement
-                                <select name="target" class="market-input">
-                                    <option value="listing">Annonce</option>
-                                    @if ($listing->owner_id)<option value="user">Compte du vendeur</option>@endif
-                                </select>
-                            </label>
-                            <x-field name="reason" label="Motif" required minlength="5" maxlength="500" />
-                            <x-button type="submit">Envoyer le signalement</x-button>
-                        </form>
-                    </details>
+                @if ($demoContacts)
+                    <section aria-label="Coordonnées fictives" class="mt-3 rounded-xl border border-market-line bg-market-paper p-3">
+                        <h3 class="mb-2 text-xs font-bold tracking-wide text-market-muted uppercase">Coordonnées fictives</h3>
+                        @include('catalog.phones')
+                    </section>
                 @endif
-            </div>
 
-            <aside class="min-w-0">
-                <section id="contact" class="scroll-mt-24 rounded-3xl border border-market-line bg-white p-5 shadow-[0_1px_2px_#1728240d,0_16px_40px_-20px_#17282426] sm:p-6 lg:sticky lg:top-20" aria-labelledby="listing-price">
-                    <h2 id="listing-price" class="sr-only">Prix et contact</h2>
-                    @if ($profile)
-                        <p class="text-sm font-semibold text-market-muted">{{ \App\Models\ListingDetails::PRICES[$profile] }}</p>
-                    @endif
-                    @if ($profile === 'product' && isset($listing->rental_details['previous_price']))
-                        <del class="text-market-muted">{{ number_format($listing->rental_details['previous_price'], 0, ',', ' ') }} FCFA</del>
-                    @endif
-                    <p class="break-words text-3xl font-extrabold tracking-tight text-market-ink">{{ $listing->priceLabel() }}@if ($houseRental && $listing->price !== null)<span class="text-base font-semibold text-market-muted"> / mois</span>@endif</p>
-                    @if ($listing->negotiable)<p class="mt-1 inline-flex rounded-full bg-market-sand px-2.5 py-1 text-xs font-semibold text-market-green">Prix négociable</p>@endif
-
-                    <dl class="mt-4 grid gap-2.5 border-t border-market-line pt-4 text-sm">
-                        <div class="flex items-start justify-between gap-3"><dt class="text-market-muted">Localisation</dt><dd class="text-right font-semibold">{{ $listing->location->displayName() }}</dd></div>
-                        <div class="flex items-start justify-between gap-3"><dt class="text-market-muted">Catégorie</dt><dd class="text-right font-semibold">{{ $listing->category->name }}</dd></div>
-                    </dl>
-
-                    @if ($hasRentalDetails)
-                        <a href="#house-rental-details" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-market-green underline decoration-market-green/30 underline-offset-4 hover:decoration-market-green">Voir les détails de la location <x-icon name="arrow-right" class="size-4" /></a>
-                    @elseif ($characteristics->isNotEmpty())
-                        <a href="#listing-characteristics" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-market-green underline decoration-market-green/30 underline-offset-4 hover:decoration-market-green">Voir les caractéristiques <x-icon name="arrow-right" class="size-4" /></a>
-                    @endif
-
-                    @error('body')<p role="alert" class="mt-4 text-sm text-red-800">{{ $message }}</p>@enderror
-
-                    @if ($demoContacts)
-                        <section aria-label="Coordonnées fictives" class="mt-4 rounded-2xl border border-market-line bg-market-paper p-3 text-sm">
-                            <h3 class="text-xs font-bold tracking-wide text-market-muted uppercase">Coordonnées fictives</h3>
-                            <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
-                                @foreach ($demoContacts as $label => $number)
-                                    <div><dt class="text-xs text-market-muted">{{ $label }}</dt><dd class="font-semibold">{{ $number }}</dd></div>
-                                @endforeach
-                            </dl>
-                        </section>
-                    @endif
-
-                    @if ($hasContact || auth()->check())
-                        <div class="mt-5 grid gap-2.5 border-t border-market-line pt-5 [&_button]:w-full [&_a]:w-full">
-                            @if ($rentalPhones)
-                                <ul aria-label="Téléphones" class="grid gap-2 text-sm">
-                                    @foreach ($rentalPhones as $phone)
-                                        <li><a class="inline-flex items-center gap-2 font-semibold text-market-green hover:underline" href="tel:{{ $phone }}"><x-icon name="phone" class="size-4" /> {{ $phone }}</a></li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                            @if ($whatsapp)
-                                <form method="post" action="{{ route('catalog.whatsapp', $listing->reference) }}">
-                                    @csrf
-                                    <x-button type="submit"><x-icon name="whatsapp" class="size-5" /> Contacter sur WhatsApp</x-button>
-                                </form>
-                            @endif
-                            @auth
-                                @cannot('access-backoffice')
-                                    @if ($listing->owner_id && auth()->id() !== $listing->owner_id)
-                                        <form method="post" action="{{ route('messages.start', $listing->reference) }}">
-                                            @csrf
-                                            <x-button type="submit"><x-icon name="chat" class="size-5" /> Envoyer un message</x-button>
-                                        </form>
-                                    @endif
-                                    @if ($claimable && auth()->user()->hasVerifiedEmail())
-                                        <form method="post" action="{{ route('collection.claim', $listing->reference) }}">
-                                            @csrf
-                                            <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">Revendiquer cette annonce</button>
-                                        </form>
-                                    @endif
-                                    <form method="post" action="{{ route($favorite ? 'favorites.destroy' : 'favorites.store', $listing->reference) }}">
+                @if ($whatsapp || $listing->owner_id || auth()->check())
+                    <div class="mt-3 grid gap-2 border-t border-market-line pt-3 [&_button]:w-full [&_a]:w-full">
+                        @if ($rentalPhones)
+                            @include('catalog.phones')
+                        @endif
+                        @if ($whatsapp)
+                            <form method="post" action="{{ route('catalog.whatsapp', $listing->reference) }}">
+                                @csrf
+                                <x-button type="submit"><x-icon name="whatsapp" class="size-5" /> Contacter sur WhatsApp</x-button>
+                            </form>
+                        @endif
+                        @auth
+                            @cannot('access-backoffice')
+                                @if ($listing->owner_id && auth()->id() !== $listing->owner_id)
+                                    <form method="post" action="{{ route('messages.start', $listing->reference) }}">
                                         @csrf
-                                        @method($favorite ? 'DELETE' : 'PUT')
-                                        <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">
-                                            <x-icon :name="$favorite ? 'heart-filled' : 'heart'" class="size-4 {{ $favorite ? 'text-rose-600' : '' }}" />
-                                            {{ $favorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
-                                        </button>
+                                        <x-button type="submit"><x-icon name="chat" class="size-5" /> Envoyer un message</x-button>
                                     </form>
-                                @endcannot
-                            @else
-                                @if ($listing->owner_id || $hasContact)
-                                    <a class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper" href="{{ route('login') }}">
-                                        <x-icon name="user" class="size-4" /> Se connecter pour envoyer un message
-                                    </a>
                                 @endif
-                            @endauth
-                            <p class="flex items-start gap-2 text-[0.7rem] leading-4 text-market-muted">
-                                <x-icon name="lock" class="mt-0.5 size-3.5 shrink-0" /> Votre numéro reste privé. Le contact WhatsApp n’est transmis qu’après votre accord.
-                            </p>
-                        </div>
-                    @endif
-                </section>
+                                @if ($claimable && auth()->user()->hasVerifiedEmail())
+                                    <form method="post" action="{{ route('collection.claim', $listing->reference) }}">
+                                        @csrf
+                                        <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">Revendiquer cette annonce</button>
+                                    </form>
+                                @endif
+                                <form method="post" action="{{ route($favorite ? 'favorites.destroy' : 'favorites.store', $listing->reference) }}">
+                                    @csrf
+                                    @method($favorite ? 'DELETE' : 'PUT')
+                                    <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper">
+                                        <x-icon :name="$favorite ? 'heart-filled' : 'heart'" class="size-4 {{ $favorite ? 'text-rose-600' : '' }}" />
+                                        {{ $favorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
+                                    </button>
+                                </form>
+                            @endcannot
+                        @else
+                            @if ($listing->owner_id || $hasContact)
+                                <a class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-market-line px-4 py-2.5 text-sm font-semibold hover:border-market-green hover:bg-market-paper" href="{{ route('login') }}">
+                                    <x-icon name="user" class="size-4" /> Se connecter pour envoyer un message
+                                </a>
+                            @endif
+                        @endauth
+                        <p class="flex items-start gap-2 text-[0.7rem] leading-4 text-market-muted">
+                            <x-icon name="lock" class="mt-0.5 size-3.5 shrink-0" /> Votre numéro reste privé. Le contact WhatsApp n’est transmis qu’après votre accord.
+                        </p>
+                    </div>
+                @endif
             </aside>
         </div>
 
+        @if (auth()->user()?->hasVerifiedEmail() && auth()->id() !== $listing->owner_id && ! auth()->user()?->can('access-backoffice'))
+            <details class="rounded-2xl border border-market-line bg-white p-4">
+                <summary class="cursor-pointer text-sm font-semibold text-market-muted hover:text-market-green">Signaler cette annonce</summary>
+                @include('moderation.errors')
+                <form method="post" action="{{ route('content.report', $listing->reference) }}" class="mt-3 grid max-w-lg gap-3">
+                    @csrf
+                    <label class="grid gap-1 text-sm font-semibold">Objet du signalement
+                        <select name="target" class="market-input">
+                            <option value="listing">Annonce</option>
+                            @if ($listing->owner_id)<option value="user">Compte du vendeur</option>@endif
+                        </select>
+                    </label>
+                    <x-field name="reason" label="Motif" required minlength="5" maxlength="500" />
+                    <x-button type="submit">Envoyer le signalement</x-button>
+                </form>
+            </details>
+        @endif
+
         @if ($similar->isNotEmpty())
-            <section aria-labelledby="similar-listings" class="border-t border-market-line pt-7">
+            <section aria-labelledby="similar-listings" class="border-t border-market-line pt-4">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <p class="market-eyebrow">À découvrir</p>
@@ -290,7 +227,7 @@
     </article>
 
     @if ($hasContact)
-        <div class="fixed inset-x-0 bottom-0 z-30 border-t border-market-line bg-white/95 px-4 py-3 shadow-[0_-8px_30px_-18px_#17282440] backdrop-blur lg:hidden">
+        <div class="fixed inset-x-0 bottom-0 z-30 border-t border-market-line bg-white/95 px-4 py-1.5 shadow-[0_-8px_30px_-18px_#17282440] backdrop-blur lg:hidden">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-3">
                 <p class="text-base font-extrabold">{{ $listing->priceLabel() }}@if ($houseRental && $listing->price !== null)<span class="text-xs font-semibold text-market-muted"> / mois</span>@endif</p>
                 <a href="#contact" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-market-green px-5 text-sm font-bold text-white hover:bg-market-forest">

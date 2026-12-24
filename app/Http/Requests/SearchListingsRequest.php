@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Category;
 use App\Models\Listing;
+use App\Models\ListingDetails;
 use App\Models\Location;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -67,6 +68,12 @@ class SearchListingsRequest extends FormRequest
             }
 
             $definitions = $category?->definitions()->get()->keyBy('code') ?? collect();
+            $profile = $category ? ListingDetails::filterProfile($category->slug, $category->parent?->slug, $this->input('transaction')) : null;
+            $technical = $category?->slug === 'electronique' && (! isset($attributes['type_produit']) || in_array($attributes['type_produit'], ListingDetails::TECH, true));
+            $codes = ListingDetails::codes($profile, $technical);
+            if ($codes !== null) {
+                $definitions = $definitions->whereIn('code', $codes);
+            }
             foreach ($attributes as $code => $value) {
                 $definition = $definitions->get($code);
                 if (! $definition || ($definition->type === 'integer' && ! preg_match('/^\d{1,10}$/D', $value))

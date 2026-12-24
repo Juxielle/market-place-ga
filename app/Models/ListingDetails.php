@@ -20,9 +20,36 @@ class ListingDetails
 
     public const TECH = ['Smartphone', 'Ordinateur', 'TV'];
 
+    public const TECH_FIELDS = ['marque', 'modele', 'processeur', 'stockage'];
+
     private const VEHICLES = [
         'categories' => ['Catégories disponibles', 'text'],
     ];
+
+    public static function codes(?string $profile, bool $technical = false): ?array
+    {
+        return match ($profile) {
+            'house', 'land', 'service' => [],
+            'vehicle', 'hire' => ['marque', 'modele'],
+            'product' => array_merge(['type_produit', 'garantie'], $technical ? self::TECH_FIELDS : []),
+            null => null,
+        };
+    }
+
+    public static function filterProfile(string $slug, ?string $parent, ?string $transaction = null): ?string
+    {
+        if ($transaction) {
+            return self::profile($slug, $parent, $transaction);
+        }
+
+        foreach (array_keys(Listing::TYPES) as $type) {
+            if ($profile = self::profile($slug, $parent, $type)) {
+                return $profile;
+            }
+        }
+
+        return null;
+    }
 
     public static function profile(string $slug, ?string $parent, string $transaction): ?string
     {
@@ -64,7 +91,7 @@ class ListingDetails
                 'ram' => ['RAM', 'text'],
             ]],
             'service' => ['Prestataire' => [
-                'trade' => ['Métier', ['Plombier', 'Menuisier', 'Fleuriste', 'Électricien', 'Carreleur', 'Peintre', 'Abatteur d’arbres', 'Soudeur', 'Maçon', 'Débroussailleur', 'Autre']],
+                'trade' => ['Métier', ['Plombier', 'Menuisier', 'Fleuriste', 'Électricien', 'Carreleur', 'Peintre', 'Abatteur d’arbres', 'Soudeur', 'Maçon', 'Débroussailleur']],
                 'services' => ['Services proposés', ['Plomberie', 'Menuiserie', 'Fleuriste', 'Électricité', 'Carrelage', 'Peinture', 'Vidange de fosse septique'], 'multiple'],
             ]],
         };

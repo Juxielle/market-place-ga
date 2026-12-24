@@ -1,93 +1,94 @@
-<x-layout :canonical="route('home')" description="Explorez les annonces de vente, de location et de services au Gabon : immobilier, véhicules, produits, services, livraison et équipements.">
-    <section class="relative isolate overflow-hidden rounded-[2rem] bg-market-forest text-white">
+<x-layout :canonical="route('home')" description="Annonces au Gabon pour louer une maison ou une voiture, acheter un bien ou trouver un artisan près de chez vous.">
+    <section class="relative isolate overflow-hidden rounded-3xl bg-market-forest text-white">
         <img src="{{ asset('images/marketplace/gabon-waterfront.webp') }}" alt="" width="1200" height="800" fetchpriority="high"
-            class="absolute inset-0 h-full w-full object-cover object-[center_54%] opacity-55">
-        <div class="absolute inset-0 bg-gradient-to-r from-market-forest via-market-forest/90 to-market-forest/25"></div>
-        <div class="relative max-w-3xl px-5 py-9 sm:px-10 sm:py-12 lg:px-14 lg:py-16">
-            <p class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-[0.14em] uppercase backdrop-blur">
-                <x-icon name="map-pin" class="size-3.5 text-market-gold" /> Libreville · Akanda · Owendo
+            class="absolute inset-0 h-full w-full object-cover object-[center_54%]">
+        <div class="absolute inset-0 bg-linear-to-r from-market-forest via-market-forest/75 to-market-forest/55 sm:to-market-forest/15"></div>
+        <div class="relative px-3 py-3 sm:px-6 sm:py-5 lg:px-8">
+            <p class="flex items-center gap-2 text-sm font-semibold text-market-gold">
+                <x-icon name="map-pin" class="size-4" /> Gabon
             </p>
-            <h1 class="mt-5 max-w-2xl text-[2.35rem] leading-[1.02] font-bold tracking-[-0.05em] sm:text-6xl">Trouvez le bon bien,<br class="hidden sm:block"> le bon service, près de chez vous.</h1>
-            <p class="mt-4 max-w-lg text-base leading-relaxed text-emerald-50/90">Logement, véhicule, équipement ou coup de main : comparez les annonces locales et contactez directement les annonceurs.</p>
-
-            <form method="get" action="{{ route('catalog.index') }}" class="mt-7 rounded-3xl bg-white p-2 text-market-ink shadow-2xl shadow-black/20 sm:mt-8">
-                <div class="grid gap-1 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
-                    <label class="grid gap-0.5 rounded-2xl px-3 py-1.5 hover:bg-market-paper">
-                        <span class="market-label">Rechercher</span>
-                        <input type="search" name="q" maxlength="100" placeholder="Appartement, voiture, plombier…"
-                            class="min-w-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none placeholder:font-normal placeholder:text-stone-500">
-                    </label>
-                    <label class="grid gap-0.5 rounded-2xl px-3 py-1.5 hover:bg-market-paper sm:border-l sm:border-market-line">
-                        <span class="market-label">Catégorie</span>
-                        <select name="category" class="min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none">
-                            <option value="">Toutes</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->slug }}">{{ $category->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="grid gap-0.5 rounded-2xl px-3 py-1.5 hover:bg-market-paper sm:border-l sm:border-market-line">
-                        <span class="market-label">Commune</span>
-                        <select name="commune" class="min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none">
-                            <option value="">Toutes</option>
-                            @foreach ($communes as $commune)
-                                <option value="{{ $commune->slug }}">{{ $commune->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <button type="submit" class="mt-1 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-market-green px-5 text-sm font-bold text-white transition hover:bg-market-forest sm:mt-0 sm:size-12 sm:px-0" aria-label="Lancer la recherche">
-                        <x-icon name="search" class="size-5" />
-                        <span class="sm:hidden">Rechercher</span>
-                    </button>
+            <h1 class="mt-1 text-xl font-bold tracking-tight sm:text-4xl">Les annonces près de chez vous</h1>
+            <p class="mt-1 hidden max-w-xl text-sm text-white sm:block sm:text-base">Louez un logement ou un véhicule, achetez un bien ou trouvez un artisan.</p>
+            <form method="get" action="{{ route('catalog.index') }}" class="mt-3 max-w-5xl">
+                <fieldset class="flex w-fit max-w-full rounded-t-2xl bg-market-forest/90">
+                    <legend class="sr-only">Type de transaction</legend>
+                    @foreach (['' => 'Tout', 'rental' => 'Louer', 'sale' => 'Acheter', 'service' => 'Services'] as $type => $label)
+                        <label class="cursor-pointer">
+                            <input type="radio" name="transaction" value="{{ $type }}" class="peer sr-only" @checked($loop->first)>
+                            <span class="block rounded-t-xl px-2 py-3 text-xs font-bold peer-checked:bg-white peer-checked:text-market-green peer-focus-visible:ring-2 peer-focus-visible:ring-market-gold sm:px-5 sm:text-sm">{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+                <div class="rounded-b-2xl rounded-tr-2xl bg-white p-2 text-market-ink shadow-xl sm:p-3">
+                    <div class="grid grid-cols-2 gap-1 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
+                        <label class="col-span-2 md:col-span-1 min-w-0 grid gap-0.5 focus-within:ring-2 focus-within:ring-market-green rounded-2xl px-3 py-1.5 hover:bg-market-paper">
+                            <span class="market-label">Mots-clés</span>
+                            <input type="search" name="q" maxlength="100" placeholder="Maison, voiture, perceuse…"
+                                class="min-w-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none placeholder:font-normal placeholder:text-stone-500">
+                        </label>
+                        <label class="min-w-0 grid gap-0.5 focus-within:ring-2 focus-within:ring-market-green rounded-2xl px-3 py-1.5 hover:bg-market-paper sm:border-l sm:border-market-line">
+                            <span class="market-label">Catégorie</span>
+                            <select name="category" class="min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none">
+                                <option value="">Toutes</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->slug }}">{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label class="min-w-0 grid gap-0.5 focus-within:ring-2 focus-within:ring-market-green rounded-2xl px-3 py-1.5 hover:bg-market-paper sm:border-l sm:border-market-line">
+                            <span class="market-label">Commune</span>
+                            <select name="commune" class="min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-market-ink outline-none">
+                                <option value="">Toutes</option>
+                                @foreach ($communes as $commune)
+                                    <option value="{{ $commune->slug }}">{{ $commune->name }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <button type="submit" class="col-span-2 md:col-span-1 mt-1 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-market-green px-5 text-sm font-bold text-white transition hover:bg-market-forest md:mt-0" aria-label="Lancer la recherche">
+                            <x-icon name="search" class="size-5" />
+                            <span>Rechercher</span>
+                        </button>
+                    </div>
                 </div>
             </form>
-
-            <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
-                <span class="text-emerald-50/70">Populaire :</span>
-                <a href="{{ route('catalog.index', ['transaction' => 'rental']) }}" class="rounded-full border border-white/20 px-3 py-1.5 font-semibold text-white/90 transition hover:bg-white/10">Locations</a>
-                <a href="{{ route('catalog.category', 'immobilier') }}" class="rounded-full border border-white/20 px-3 py-1.5 font-semibold text-white/90 transition hover:bg-white/10">Immobilier</a>
-                <a href="{{ route('catalog.category', 'vehicules') }}" class="rounded-full border border-white/20 px-3 py-1.5 font-semibold text-white/90 transition hover:bg-white/10">Véhicules</a>
-                <a href="{{ route('catalog.category', 'services') }}" class="rounded-full border border-white/20 px-3 py-1.5 font-semibold text-white/90 transition hover:bg-white/10">Services</a>
-            </div>
         </div>
     </section>
 
-    <section aria-label="Nos engagements" class="mt-4 grid gap-2.5 sm:mt-5 sm:grid-cols-3">
-        <div class="flex items-center gap-3 rounded-2xl border border-market-line bg-white px-4 py-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-market-green"><x-icon name="shield-check" class="size-5" /></span>
-            <div><p class="text-sm font-bold">Annonces encadrées</p><p class="text-xs text-market-muted">Collecte avec accord du propriétaire</p></div>
-        </div>
-        <div class="flex items-center gap-3 rounded-2xl border border-market-line bg-white px-4 py-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-market-green"><x-icon name="chat" class="size-5" /></span>
-            <div><p class="text-sm font-bold">Contact direct</p><p class="text-xs text-market-muted">Message interne ou WhatsApp</p></div>
-        </div>
-        <div class="flex items-center gap-3 rounded-2xl border border-market-line bg-white px-4 py-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-market-green"><x-icon name="map-pin" class="size-5" /></span>
-            <div><p class="text-sm font-bold">Ancré au Gabon</p><p class="text-xs text-market-muted">Communes et quartiers réels</p></div>
-        </div>
-    </section>
+    @php
+        $activeSlugs = $categories->pluck('slug')->merge($categories->flatMap->children->pluck('slug'));
+        $rentals = collect(['maisons' => 'Maisons à louer', 'appartements' => 'Appartements à louer', 'vehicules' => 'Véhicules à louer'])->only($activeSlugs);
+        $trades = collect(['plomberie' => 'Plomberie', 'electricite' => 'Électricité', 'menuiserie' => 'Menuiserie', 'outillage' => 'Louer un outil'])->only($activeSlugs);
+    @endphp
+    <nav aria-label="Recherches rapides" class="hide-scrollbar mt-2 flex items-center gap-2 overflow-x-auto whitespace-nowrap py-1 [&>a]:shrink-0">
+        @foreach ($rentals as $slug => $label)
+            <a class="market-chip" href="{{ route('catalog.index', ['category' => $slug, 'transaction' => 'rental']) }}">{{ $label }}</a>
+        @endforeach
+        <a class="market-chip" href="{{ route('catalog.index', ['transaction' => 'sale']) }}">Biens à vendre</a>
+        @if ($trades->isNotEmpty())
+            <a class="market-chip" href="#bricolage">Bricolage et travaux ↓</a>
+        @endif
+    </nav>
 
     @if ($categories->isNotEmpty())
-        <section class="mt-10 sm:mt-12">
+        <section class="mt-3">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p class="market-eyebrow">Explorer</p>
-                    <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Que recherchez-vous ?</h2>
+                    <h2 class="mt-1 text-lg font-bold tracking-tight sm:text-2xl">Par catégorie</h2>
                 </div>
-                <a href="{{ route('catalog.index') }}" class="market-link text-sm">Tout le catalogue <span aria-hidden="true">→</span></a>
+                <a href="{{ route('catalog.index') }}" class="market-link text-xs sm:text-sm">Tout le catalogue <span aria-hidden="true">→</span></a>
             </div>
-            <ul class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <ul class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
                 @foreach ($categories as $category)
                     <li>
-                        <a href="{{ route('catalog.category', $category->slug) }}" class="group flex h-full flex-col gap-3 rounded-2xl border border-market-line bg-white p-3 transition hover:-translate-y-0.5 hover:border-market-green/40 hover:shadow-md">
+                        <a href="{{ route('catalog.category', $category->slug) }}" class="group flex h-full flex-col gap-2.5 transition hover:-translate-y-0.5 hover:text-market-green">
                             @if (in_array($category->slug, ['immobilier', 'vehicules', 'produits', 'services', 'livraison-proximite', 'location-equipements'], true))
-                                <img src="{{ asset('images/marketplace/'.$category->slug.'.webp') }}" alt="" width="96" height="96" loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-xl object-cover">
+                                <img src="{{ asset('images/marketplace/'.$category->slug.'.webp') }}" alt="" width="192" height="128" loading="lazy" decoding="async" class="aspect-[2/1] h-auto w-full rounded-2xl object-cover">
                             @else
                                 <span class="grid aspect-[4/3] w-full place-items-center rounded-xl bg-market-sand text-market-green"><x-icon name="grid" class="size-7" /></span>
                             @endif
-                            <span class="flex items-center justify-between gap-1 text-sm leading-tight font-bold">
+                            <span class="flex items-center justify-between gap-1 px-1 text-sm leading-tight font-bold">
                                 {{ $category->name }}
-                                <x-icon name="arrow-right" class="size-4 shrink-0 text-market-muted transition group-hover:translate-x-0.5 group-hover:text-market-green" />
+                                <x-icon name="arrow-right" class="hidden size-4 shrink-0 text-market-muted sm:block transition group-hover:translate-x-0.5 group-hover:text-market-green" />
                             </span>
                         </a>
                     </li>
@@ -97,7 +98,7 @@
     @endif
 
     @if ($advertisement)
-        <aside class="mt-8 flex flex-col gap-3 rounded-2xl border border-market-line bg-gradient-to-r from-[#fbf3df] to-white p-5 sm:flex-row sm:items-center sm:justify-between">
+        <aside class="mt-5 flex flex-col gap-3 rounded-2xl border border-market-line bg-gradient-to-r from-[#fbf3df] to-white p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <p class="market-label">Publicité · {{ $advertisement->advertiser }}</p>
                 <h2 class="mt-1 text-lg font-bold">{{ $advertisement->title }}</h2>
@@ -110,29 +111,29 @@
     @endif
 
     @if ($sponsored->isNotEmpty())
-        <section class="mt-10" aria-label="Annonces sponsorisées">
+        <section class="mt-6" aria-label="Annonces sponsorisées">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="market-eyebrow">Mises en avant</p>
-                    <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Annonces sponsorisées</h2>
+                    <h2 class="mt-1 text-lg font-bold tracking-tight sm:text-2xl">Annonces sponsorisées</h2>
                 </div>
-                <a href="{{ route('catalog.index') }}" class="market-link text-sm">Voir le catalogue <span aria-hidden="true">→</span></a>
+                <a href="{{ route('catalog.index') }}" class="market-link text-xs sm:text-sm">Voir le catalogue <span aria-hidden="true">→</span></a>
             </div>
-            <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+            <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
                 @foreach ($sponsored as $listing)<x-listing-card :listing="$listing" />@endforeach
             </div>
         </section>
     @endif
 
-    <section class="mt-11 sm:mt-14">
+    <section class="mt-6">
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <p class="market-eyebrow">Nouveautés</p>
-                <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Annonces récentes</h2>
+                <h2 class="mt-1 text-lg font-bold tracking-tight sm:text-2xl">Annonces récentes</h2>
             </div>
-            <a href="{{ route('catalog.index') }}" class="market-link text-sm">Voir toutes les annonces <span aria-hidden="true">→</span></a>
+            <a href="{{ route('catalog.index') }}" class="market-link text-xs sm:text-sm">Voir toutes les annonces <span aria-hidden="true">→</span></a>
         </div>
-        <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+        <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
             @forelse ($listings as $listing)
                 <x-listing-card :listing="$listing" />
             @empty
@@ -141,12 +142,27 @@
         </div>
     </section>
 
-    <section class="mt-12 overflow-hidden rounded-[2rem] border border-market-line bg-white">
-        <div class="grid gap-8 p-6 sm:p-9 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:p-12">
+    @if ($trades->isNotEmpty())
+        <section id="bricolage" class="mt-6 grid scroll-mt-24 overflow-hidden rounded-3xl bg-market-forest text-white sm:grid-cols-[1fr_2fr]">
+            <img loading="lazy" src="{{ asset('images/marketplace/location-equipements.webp') }}" alt="" class="h-36 w-full object-cover sm:h-full sm:max-h-72">
+            <div class="self-center p-6 sm:p-9">
+                <h2 class="text-xl font-bold tracking-tight sm:text-2xl">Bricolage et travaux</h2>
+                <p class="mt-2 text-sm leading-6 text-emerald-50">Pour une intervention à domicile, indiquez votre quartier et décrivez les travaux. Si vous les réalisez vous-même, consultez les outils à louer.</p>
+                <div class="mt-5 flex flex-wrap gap-2">
+                    @foreach ($trades as $slug => $label)
+                        <a href="{{ route('catalog.index', ['category' => $slug, 'transaction' => $slug === 'outillage' ? 'rental' : 'service']) }}" class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-market-green hover:bg-market-gold">{{ $label }} <x-icon name="arrow-right" class="size-4" /></a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
+    <section class="mt-6 overflow-hidden rounded-[2rem] border border-market-line bg-white">
+        <div class="grid gap-4 p-4 sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:p-12">
             <div>
                 <p class="market-eyebrow">Simple et local</p>
-                <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Publier, échanger, conclure.</h2>
-                <p class="mt-2 max-w-md text-sm leading-6 text-market-muted">Un parcours pensé pour le mobile, avec des contacts directs et des annonces suivies par l’équipe.</p>
+                <h2 class="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Vous avez une offre à publier ?</h2>
+                <p class="mt-2 max-w-md text-sm leading-6 text-market-muted">Précisez le prix en FCFA, le quartier et les conditions de vente, de location ou d’intervention.</p>
                 @can('access-backoffice')
                     <a href="{{ route('backoffice') }}" class="market-action mt-5">Accéder à l’administration <x-icon name="arrow-right" class="ml-2 size-4" /></a>
                 @else
@@ -173,7 +189,7 @@
         </div>
     </section>
 
-    <section class="mt-8 flex flex-col gap-4 rounded-3xl bg-market-green p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+    <section class="mt-5 flex flex-col gap-4 rounded-3xl bg-market-green p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div class="max-w-xl">
             <p class="text-xs font-bold tracking-[0.14em] text-market-gold uppercase">Professionnels</p>
             <h2 class="mt-1 text-2xl font-bold tracking-tight">Développez votre activité avec une vitrine dédiée.</h2>

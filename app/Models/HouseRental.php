@@ -16,8 +16,8 @@ class HouseRental
 
     public const GROUPS = [
         'Logement' => [
-            'landmark' => ['Repère exact', 'text'],
-            'kind' => ['Type de logement', ['Chambre', 'Chambre américaine', 'Studio', 'Maison', 'Autre']],
+            'landmark' => ['Localisation exacte', 'text'],
+            'kind' => ['Type de logement', ['Chambre', 'Chambre américaine', 'Studio']],
             'kitchen' => ['Cuisine', ['Intérieure', 'Extérieure', 'Coin cuisine']],
             'shower' => ['Douche', self::PLACEMENT],
             'shower_count' => ['Nombre de douches', 'count'],

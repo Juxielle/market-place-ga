@@ -3,7 +3,7 @@
 
     @include('moderation.errors')
 
-    <div class="grid gap-8">
+    <div class="grid gap-4">
         @foreach (['promotion' => ['Mettre une annonce en avant', 'Faites remonter une annonce dans les résultats et sur la page d’accueil.', 'megaphone'], 'subscription' => ['Abonnements professionnels', 'Développez votre vitrine avec un abonnement adapté à votre activité.', 'briefcase']] as $kind => [$label, $intro, $icon])
             <section>
                 <div class="mb-3 flex items-center gap-2.5">

@@ -16,9 +16,10 @@
                 <p class="whitespace-pre-wrap break-words text-sm leading-7 text-stone-700">{{ $listing->description }}</p>
             </x-panel>
 
+            @php($visible = $listing->visibleValues())
             <x-panel title="Caractéristiques">
                 <dl class="grid gap-3 sm:grid-cols-2">
-                    @forelse ($listing->values as $value)
+                    @forelse ($listing->values->whereIn('definition.code', $visible->keys()) as $value)
                         <div class="rounded-xl border border-market-line bg-market-paper/40 px-4 py-3">
                             <dt class="text-xs font-bold tracking-wide text-market-muted uppercase">{{ $value->definition->label }}</dt>
                             <dd class="mt-1 text-sm font-semibold">{{ $value->value }}</dd>
