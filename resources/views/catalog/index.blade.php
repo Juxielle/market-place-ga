@@ -136,7 +136,7 @@
                     </form>
                 </div>
 
-                <div class="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4 md:grid-cols-3 xl:grid-cols-4">
+                <x-listing-grid>
                     @forelse ($listings as $listing)
                         <x-listing-card :listing="$listing" />
                     @empty
@@ -152,7 +152,7 @@
                             @endif
                         </div>
                     @endforelse
-                </div>
+                </x-listing-grid>
                 <div class="mt-8">{{ $listings->links() }}</div>
             </div>
         </div>

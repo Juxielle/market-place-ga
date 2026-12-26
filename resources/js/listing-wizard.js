@@ -1,3 +1,26 @@
+// Keep the native number input for range checks and submission.
+const amountFormat = new Intl.NumberFormat('fr-FR');
+document.querySelectorAll('input[data-amount]').forEach(input => {
+    const wrapper = document.createElement('span');
+    wrapper.className = 'relative min-w-0';
+    const display = document.createElement('span');
+    display.className = 'pointer-events-none absolute inset-0 flex items-center px-3';
+    display.setAttribute('aria-hidden', 'true');
+    input.before(wrapper);
+    wrapper.append(input, display);
+
+    function refresh() {
+        const formatted = input !== document.activeElement && /^\d{4,}$/.test(input.value) && input.validity.valid;
+        display.textContent = formatted ? amountFormat.format(input.valueAsNumber) : '';
+        input.classList.toggle('text-transparent', formatted);
+    }
+
+    input.addEventListener('blur', refresh);
+    input.addEventListener('focus', refresh);
+    input.addEventListener('input', refresh);
+    refresh();
+});
+
 function setupListingWizard(form) {
     const steps = [...form.querySelectorAll('[data-step]')];
     const progress = form.querySelector('[data-progress]');

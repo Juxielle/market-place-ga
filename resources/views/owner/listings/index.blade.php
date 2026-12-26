@@ -3,6 +3,7 @@
         <a class="market-action" href="{{ route('owner.listings.create') }}"><x-icon name="plus" class="size-4" /> Déposer une annonce</a>
     </x-page-header>
 
+    @include('moderation.errors')
     <div class="grid gap-3">
         @forelse ($listings as $listing)
             @php
@@ -44,9 +45,20 @@
                     </dl>
                 </div>
 
-                @unless ($listing->withdrawn)
-                    <a class="market-chip shrink-0" href="{{ route('owner.listings.edit', $listing->reference) }}"><x-icon name="sliders" class="size-4" /> Modifier</a>
-                @endunless
+                <div class="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
+                    @unless ($listing->withdrawn)
+                        <a class="market-chip" href="{{ route('owner.listings.edit', $listing->reference) }}"><x-icon name="sliders" class="size-4" /> Modifier</a>
+                    @endunless
+                    @if ($promotableIds->contains($listing->id))
+                        <a class="market-action market-action-light gap-2" href="{{ route('payments.index', ['listing' => $listing->reference]) }}" aria-label="Booster {{ $listing->title }}">
+                            <x-icon name="megaphone" class="size-4" /> Booster
+                        </a>
+                    @else
+                        <button disabled class="market-chip cursor-not-allowed opacity-60" title="Seules les annonces en ligne peuvent être boostées.">
+                            <x-icon name="megaphone" class="size-4" /> Booster
+                        </button>
+                    @endif
+                </div>
             </article>
         @empty
             <x-empty-state title="Vous n’avez pas encore d’annonce" description="Créez une annonce pour l’enregistrer en brouillon ou la publier dans le catalogue." :href="route('owner.listings.create')" action="Créer une annonce" icon="list" />

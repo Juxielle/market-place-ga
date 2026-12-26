@@ -16,15 +16,18 @@ class OwnerListingController extends Controller
 {
     public function index(Request $request)
     {
+        $listings = Listing::where('owner_id', $request->user()->id)
+            ->addSelect([
+                'favorites_count' => DB::table('favorites')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id'),
+                'contacts_count' => DB::table('contact_events')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id')->where('channel', 'whatsapp'),
+                'conversations_count' => DB::table('conversations')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id')->whereColumn('seller_id', 'listings.owner_id'),
+            ])->withExists(['collectionRecord as withdrawn' => fn ($query) => $query->where('status', 'withdrawn')])
+            ->with('cover')
+            ->latest('updated_at')->orderByDesc('id')->paginate(20);
+
         return view('owner.listings.index', [
-            'listings' => Listing::where('owner_id', $request->user()->id)
-                ->addSelect([
-                    'favorites_count' => DB::table('favorites')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id'),
-                    'contacts_count' => DB::table('contact_events')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id')->where('channel', 'whatsapp'),
-                    'conversations_count' => DB::table('conversations')->selectRaw('COUNT(*)')->whereColumn('listing_id', 'listings.id')->whereColumn('seller_id', 'listings.owner_id'),
-                ])->withExists(['collectionRecord as withdrawn' => fn ($query) => $query->where('status', 'withdrawn')])
-                ->with('cover')
-                ->latest('updated_at')->orderByDesc('id')->paginate(20),
+            'listings' => $listings,
+            'promotableIds' => Listing::visible()->whereKey($listings->modelKeys())->pluck('id'),
         ]);
     }
 

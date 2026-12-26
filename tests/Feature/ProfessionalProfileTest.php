@@ -30,6 +30,7 @@ class ProfessionalProfileTest extends TestCase
         $this->actingAs($owner)->get(route('professionals.edit'))->assertOk();
         $this->put(route('professionals.save'), $data)->assertSessionHasNoErrors();
         $profile = ProfessionalProfile::firstOrFail();
+        $this->get(route('professionals.edit'))->assertOk()->assertSee('Aperçu')->assertSee($data['name']);
         $public = route('professionals.show', $profile->reference);
         $verify = route('professionals.verify', $profile->reference);
         $this->get($public)->assertOk()->assertSee($data['name'])->assertDontSee($owner->email)->assertDontSee('Professionnel vérifié');

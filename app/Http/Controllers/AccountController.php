@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginAccountRequest;
 use App\Http\Requests\RegisterAccountRequest;
+use App\Models\Conversation;
+use App\Models\Listing;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
@@ -51,9 +53,15 @@ class AccountController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    public function dashboard()
+    public function dashboard(Request $request)
     {
-        return response()->view('account.dashboard')
+        $id = $request->user()->id;
+
+        return response()->view('account.dashboard', [
+            'listingCount' => Listing::where('owner_id', $id)->count(),
+            'favoriteCount' => Listing::visible()->whereHas('favorites', fn ($query) => $query->where('favorites.user_id', $id))->count(),
+            'conversationCount' => Conversation::whereHas('participants', fn ($query) => $query->whereKey($id))->count(),
+        ])
             ->header('Cache-Control', 'private, no-store');
     }
 

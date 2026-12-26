@@ -16,10 +16,16 @@ class PaymentController extends Controller
     public function index(Request $request, SandboxPaymentProvider $provider)
     {
         $user = $request->user();
+        $listings = Listing::visible()->where('owner_id', $user->id)->orderBy('title')->get(['id', 'reference', 'title']);
+        $selected = $listings->firstWhere('reference', '===', $request->query('listing'));
+        if ($request->has('listing') && ! $selected) {
+            return redirect()->route('owner.listings.index')->withErrors(['listing' => 'Cette annonce ne peut plus être boostée.']);
+        }
 
         return view('payments.index', [
             'available' => $provider->available(),
-            'listings' => Listing::visible()->where('owner_id', $user->id)->orderBy('title')->get(['id', 'title']),
+            'listings' => $listings,
+            'selected' => $selected,
             'professional' => ProfessionalProfile::where('user_id', $user->id)->exists(),
             'plans' => PromotionPlan::where('active', true)->orderBy('price')->get()->groupBy('kind'),
             'history' => PaymentTransaction::where('user_id', $user->id)->latest('id')->paginate(15),

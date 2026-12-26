@@ -2,6 +2,9 @@
     <x-page-header eyebrow="Espace personnel" title="Promotions et abonnements" :description="$available ? 'Paiements de démonstration en mode sandbox.' : 'Les achats seront disponibles après activation d’un fournisseur de paiement.'" />
 
     @include('moderation.errors')
+    @if ($selected)
+        <p class="mb-4 rounded-xl bg-market-sand p-4 text-sm">Annonce à booster · <strong>{{ $selected->title }}</strong></p>
+    @endif
 
     <div class="grid gap-4">
         @foreach (['promotion' => ['Mettre une annonce en avant', 'Faites remonter une annonce dans les résultats et sur la page d’accueil.', 'megaphone'], 'subscription' => ['Abonnements professionnels', 'Développez votre vitrine avec un abonnement adapté à votre activité.', 'briefcase']] as $kind => [$label, $intro, $icon])
@@ -31,7 +34,9 @@
                                     @if ($kind === 'promotion')
                                         <label class="grid gap-1.5 text-sm font-semibold">Annonce à promouvoir
                                             <select name="listing" required class="market-input">
-                                                @foreach ($listings as $listing)<option value="{{ $listing->id }}">{{ $listing->title }}</option>@endforeach
+                                                @foreach ($listings as $listing)
+                                                    <option value="{{ $listing->id }}" @selected($selected?->id === $listing->id)>{{ $listing->title }}</option>
+                                                @endforeach
                                             </select>
                                         </label>
                                     @endif

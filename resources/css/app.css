@@ -41,6 +41,35 @@
 }
 
 @layer components {
+    .photo-strip {
+        @apply grid w-full max-w-3xl grid-cols-6 gap-1 sm:gap-3;
+    }
+
+    .photo-remove {
+        @apply absolute top-0.5 right-0.5 grid size-6 cursor-pointer place-items-center rounded-full bg-white/95 text-red-800 shadow-sm hover:bg-red-50 sm:top-1 sm:right-1 sm:size-8;
+    }
+
+    .photo-control:focus-within {
+        @apply outline-2 outline-offset-2 outline-market-green;
+    }
+
+    .photo-control:is(:hover, :focus-within)::after {
+        content: attr(data-tip);
+        @apply pointer-events-none absolute right-0 bottom-full z-10 mb-1 rounded-md bg-market-ink px-2 py-1 text-xs whitespace-nowrap text-white;
+    }
+
+    .photo-strip > :first-of-type .photo-control::after {
+        @apply right-auto left-0;
+    }
+
+    .photo-strip img:has(+ label input:checked) {
+        @apply opacity-30;
+    }
+
+    .photo-remove:has(input:checked):is(:hover, :focus-within)::after {
+        content: 'Restaurer';
+    }
+
     .workspace-hero {
         @apply rounded-2xl bg-market-green p-4 text-white sm:p-5;
     }

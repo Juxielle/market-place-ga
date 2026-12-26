@@ -3,6 +3,7 @@
         <fieldset x-show="category === '{{ $child->id }}' && (!profile || codes[profile].length)" x-bind:disabled="category !== '{{ $child->id }}'" class="market-card market-fields p-4">
             <legend class="px-1 text-lg font-bold tracking-tight">Caractéristiques · {{ $child->name }}</legend>
             @foreach ($child->definitions as $definition)
+                @continue($definition->code === 'caution')
                 @php($value = old('attributes.'.$definition->id, $currentValues->get($definition->id)))
                 <label x-show="allowed(@js($definition->code))" class="grid min-w-0 gap-1.5 text-sm font-semibold" @if ($definition->code === 'type_produit' && isset(\App\Models\ListingDetails::PRODUCTS[$child->slug])) x-bind:for="profile === 'product' ? 'product-{{ $definition->id }}' : 'attribute-{{ $definition->id }}'" @else for="attribute-{{ $definition->id }}" @endif>
                     @if (in_array($definition->code, ['marque', 'modele']))
@@ -27,6 +28,7 @@
                             </select>
                         @endif
                         <input @if ($products) x-show="profile !== 'product'" x-bind:disabled="profile === 'product'" @else x-bind:disabled="!allowed(@js($definition->code))" @endif
+                            @if ($definition->code === 'charges') data-amount @endif
                             class="market-input" id="attribute-{{ $definition->id }}" name="attributes[{{ $definition->id }}]" type="{{ $definition->type === 'integer' ? 'number' : 'text' }}" value="{{ is_scalar($value) ? $value : '' }}" @required($definition->required)>
                     @endif
                 </label>

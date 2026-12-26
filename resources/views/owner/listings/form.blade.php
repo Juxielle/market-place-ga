@@ -24,6 +24,11 @@
     $selectedType = old('transaction_type', $listing->transaction_type ?? 'sale');
     $productType = old('attributes.'.$productId, $currentValues->get($productId, ''));
     $selectedProfile = $profiles[(int) $selectedCategory][is_string($selectedType) ? $selectedType : ''] ?? null;
+    $houseDefaults = $listing->exists ? [] : [
+        'commission' => 30,
+        'visit_fee' => 5000,
+        'terms' => "Loyer + Caution + Frais d'agence + Frais de visite",
+    ];
 @endphp
 <x-layout :title="$title">
     <div class="mx-auto max-w-4xl">
@@ -142,10 +147,11 @@
                             <label class="grid gap-1.5 text-sm font-semibold" for="price">
                                 <span x-text="(prices[profile] || 'Prix facultatif') + ' (FCFA)'">{{ $prices[$selectedProfile] ?? 'Prix facultatif' }} (FCFA)</span>
                                 @php($enteredPrice = old('price', $listing->price))
-                                <input id="price" name="price" type="number" min="1" max="999999999999" value="{{ is_scalar($enteredPrice) ? $enteredPrice : '' }}" class="market-input">
+                                <input data-amount id="price" name="price" type="number" min="1" max="999999999999" value="{{ is_scalar($enteredPrice) ? $enteredPrice : '' }}" class="market-input">
                             </label>
                             <label x-show="!profile" class="flex items-center gap-2 text-sm"><input x-bind:disabled="!!profile" type="checkbox" name="negotiable" value="1" @checked(old('negotiable', $listing->negotiable))> Prix négociable</label>
                         </fieldset>
+                        @include('owner.listings.price-fields')
                     </div>
                 </x-panel>
             </div>
@@ -168,20 +174,43 @@
 
             <div data-step="Photos et récapitulatif" class="grid min-w-0 gap-3">
                 <x-panel padding="p-4" title="Photos">
+                    <x-slot:actions>
+                        <label for="photos" data-tip="Ajouter des photos" class="photo-control relative grid size-10 cursor-pointer place-items-center rounded-xl bg-market-green text-white hover:bg-market-forest">
+                            <x-icon name="plus" class="size-5" />
+                            <input id="photos" type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp"
+                                data-photo-limit="{{ config('marketplace.max_listing_images') }}" aria-label="Ajouter des photos"
+                                class="sr-only">
+                        </label>
+                    </x-slot:actions>
                     <div class="grid gap-3">
                         <div class="grid gap-1.5">
-                            <label for="photos" class="text-sm font-semibold text-market-ink">Ajouter des photos</label>
-                            <input id="photos" type="file" name="photos[]" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" class="market-input text-sm">
-                            <p id="photo-help" class="text-sm text-market-muted">Jusqu’à {{ config('marketplace.max_listing_images') }} photos par annonce, 4 Mo et 4 000 × 4 000 pixels par photo.</p>
+                            <div id="photo-feedback" role="alert" class="space-y-1 text-sm" @if (! $errors->hasAny(['photos', 'photos.*'])) hidden @endif>
+                                <p id="photo-error" class="text-red-800 empty:hidden"></p>
+                                <p class="text-market-muted">Jusqu’à {{ config('marketplace.max_listing_images') }} photos par annonce, en une ou plusieurs fois. JPEG, PNG ou WebP, 4 Mo et 4 000 × 4 000 pixels maximum par photo.</p>
+                                <p id="photo-status" class="font-semibold text-market-green"></p>
+                            </div>
+                            <ul id="photo-previews" aria-label="Nouvelles photos" class="photo-strip mt-2 empty:hidden"></ul>
+                            <template id="photo-preview">
+                                <li class="relative min-w-0">
+                                    <img class="aspect-square w-full rounded-lg object-cover" alt="">
+                                    <button type="button" class="photo-control photo-remove" data-tip="Retirer">
+                                        <x-icon name="trash" class="size-4" />
+                                    </button>
+                                </li>
+                            </template>
                         </div>
                         @if ($listing->exists && $listing->images->isNotEmpty())
-                            <fieldset class="grid grid-cols-2 gap-3 border-t border-market-line pt-4 sm:grid-cols-3">
+                            <fieldset class="photo-strip min-w-0 border-t border-market-line pt-4">
                                 <legend class="mb-2 text-sm font-semibold">Photos actuelles</legend>
                                 @foreach ($listing->images as $image)
-                                    <label class="grid gap-2 text-sm">
-                                        <img class="aspect-square w-full rounded-xl object-cover" src="{{ route('catalog.photo', [$listing->reference, $image->reference, 'thumb']) }}" alt="Photo {{ $loop->iteration }}">
-                                        <span class="flex items-center gap-2"><input type="checkbox" name="remove_images[]" value="{{ $image->reference }}" @checked(in_array($image->reference, (array) old('remove_images', []), true))> Retirer</span>
-                                    </label>
+                                    <div class="relative min-w-0">
+                                        <img class="aspect-square w-full rounded-lg object-cover" src="{{ route('catalog.photo', [$listing->reference, $image->reference, 'thumb']) }}" alt="Photo {{ $loop->iteration }}">
+                                        <label class="photo-control photo-remove" data-tip="Retirer">
+                                            <input class="peer sr-only" type="checkbox" name="remove_images[]" aria-label="Retirer la photo {{ $loop->iteration }}" value="{{ $image->reference }}" @checked(in_array($image->reference, (array) old('remove_images', []), true))>
+                                            <x-icon name="trash" class="size-4 peer-checked:hidden" />
+                                            <x-icon name="plus" class="hidden size-4 peer-checked:block" />
+                                        </label>
+                                    </div>
                                 @endforeach
                             </fieldset>
                         @endif
@@ -190,7 +219,7 @@
 
                 @if ($creating)
                     <x-panel padding="p-4" title="Votre annonce en bref">
-                        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                        <dl class="grid gap-3 text-sm sm:grid-cols-2 md:grid-cols-3">
                             @foreach (['title' => 'Titre', 'category_id' => 'Catégorie', 'transaction_type' => 'Transaction', 'location_id' => 'Localisation', 'price' => 'Prix', 'photos' => 'Photos sélectionnées'] as $field => $label)
                                 <div class="min-w-0">
                                     <dt class="text-market-muted">{{ $label }}</dt>

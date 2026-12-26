@@ -3,12 +3,17 @@
     @foreach (array_keys($prices) as $profile)
         <fieldset x-show="profile === '{{ $profile }}'" x-bind:disabled="profile !== '{{ $profile }}'" class="min-w-0 space-y-3">
             @foreach (\App\Models\ListingDetails::groups($profile) as $group => $fields)
+                @if ($profile === 'house' && $group === 'Coûts et modalités')
+                    @php($fields = array_diff_key($fields, \App\Models\HouseRental::PRICE_FIELDS))
+                    @php($group = 'Modalités')
+                @endif
                 @php($hasGroupError = collect(array_keys($fields))->contains(fn ($key) => $errors->has('rental_details.'.$key)))
                 <details @if ($loop->first || $hasGroupError) open @endif class="rounded-xl border border-market-line bg-market-paper/50">
                     <summary class="cursor-pointer px-4 py-2 text-sm font-bold">{{ $group }}</summary>
                     <div class="market-fields px-4 pb-3">
                         @foreach ($fields as $key => [$label, $type])
-                            @php($value = $selectedProfile === $profile ? (session()->hasOldInput() ? old('rental_details.'.$key) : ($listing->rental_details[$key] ?? null)) : null)
+                            @php($default = $profile === 'house' ? ($houseDefaults[$key] ?? null) : null)
+                            @php($value = $selectedProfile === $profile ? (session()->hasOldInput() ? old('rental_details.'.$key, $default) : ($listing->rental_details[$key] ?? $default)) : $default)
                             @if (($fields[$key][2] ?? null) === 'multiple')
                                 <fieldset class="space-y-2 text-sm sm:col-span-2">
                                     <legend class="font-semibold">{{ $label }}</legend>
@@ -34,6 +39,7 @@
                                     </select>
                                 @else
                                     <input @if ($key === 'ram') x-bind:disabled="!technical" @elseif ($key === 'district') x-bind:disabled="!needsDistrict" @endif id="{{ $profile }}-{{ $key }}" name="rental_details[{{ $key }}]" value="{{ is_scalar($value) ? $value : '' }}" class="market-input"
+                                        @if ($type === 'money') data-amount @endif
                                         @if ($type === 'text') type="text" maxlength="200"
                                         @else type="number" min="{{ in_array($key, ['minimum', 'maximum']) ? 1 : 0 }}" max="{{ match ($type) { 'percent' => 100, 'count' => 999, default => 999999999999 } }}" step="{{ $type === 'percent' ? '0.01' : '1' }}"
                                         @endif>

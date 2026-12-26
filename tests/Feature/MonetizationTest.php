@@ -40,6 +40,11 @@ class MonetizationTest extends TestCase
         $data = ['plan' => $plan->id, 'listing' => $listing->id, 'request_key' => (string) Str::uuid()];
         $this->actingAs($admin)->post(route('payments.checkout'), $data)->assertForbidden();
         $this->actingAs($owner)->get(route('payments.index'))->assertOk()->assertSee('Mettre une annonce en avant');
+        $boost = route('payments.index', ['listing' => $listing->reference]);
+        $this->get(route('owner.listings.index'))->assertOk()->assertSee($boost)->assertSee('Booster');
+        $this->get($boost)->assertOk()->assertSee('value="'.$listing->id.'" selected', false);
+        $this->actingAs(User::factory()->create())->get($boost)->assertRedirect(route('owner.listings.index'));
+        $this->actingAs($owner);
         $this->post(route('payments.checkout'), $data)->assertRedirect();
         $payment = PaymentTransaction::firstOrFail();
         $this->post(route('payments.checkout'), $data)->assertRedirect(route('payments.show', $payment->reference));

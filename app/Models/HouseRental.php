@@ -14,6 +14,12 @@ class HouseRental
 
     private const BILLING = ['Inclus dans le loyer', 'À la charge du locataire', 'Autre'];
 
+    public const PRICE_FIELDS = [
+        'deposit' => ['Caution', 'money'],
+        'commission' => ['Commission', 'percent'],
+        'visit_fee' => ['Frais de visite', 'money'],
+    ];
+
     public const GROUPS = [
         'Logement' => [
             'landmark' => ['Localisation exacte', 'text'],
@@ -47,9 +53,7 @@ class HouseRental
             'electricity_billing' => ['Prise en charge', self::BILLING],
         ],
         'Coûts et modalités' => [
-            'deposit' => ['Caution', 'money'],
-            'commission' => ['Commission', 'percent'],
-            'visit_fee' => ['Frais de visite', 'money'],
+            ...self::PRICE_FIELDS,
             'terms' => ['Modalités', 'text'],
         ],
     ];

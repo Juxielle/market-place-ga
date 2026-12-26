@@ -33,6 +33,8 @@ class CatalogTest extends TestCase
         $district = Location::where('slug', 'ozangue')->firstOrFail();
         $this->assertSame('libreville', $district->parent->slug);
         $this->actingAs($owner)->get(route('owner.listings.create'))->assertOk()
+            ->assertSeeInOrder(['data-step="Lieu et prix"', 'id="price"', 'id="house-deposit"', 'id="house-commission"', 'id="house-visit_fee"', 'data-step="Détails"'], false)
+            ->assertSeeInOrder(['id="house-commission"', 'value="30"', 'id="house-visit_fee"', 'value="5000"', 'id="house-terms"', e("Loyer + Caution + Frais d'agence + Frais de visite")], false)
             ->assertSee('Ozangué')->assertSee('Nombre de douches')->assertSee('Numéro WhatsApp');
 
         $details = [
@@ -68,10 +70,13 @@ class CatalogTest extends TestCase
         $public = route('catalog.show', $listing->reference);
         $this->assertStringNotContainsString($contacts['phone_1'], $listing->getRawOriginal('rental_phones'));
         $this->get(route('owner.listings.edit', $listing->reference))->assertOk()
+            ->assertSeeInOrder(['id="price"', 'id="house-deposit"', 'value="140000"', 'id="house-commission"', 'value="40.5"', 'id="house-visit_fee"', 'value="0"', 'data-step="Détails"'], false)
             ->assertSee('Repère fictif')->assertSee($contacts['whatsapp']);
         $this->get($public)->assertOk()
             ->assertSee('Ozangué, Libreville')->assertSee('Quartier')->assertSee('Ville')->assertSee('Adresse')->assertSee('/ mois')->assertSee('1er niveau')
-            ->assertSee('40,5 %')->assertSee('0 FCFA / visite')->assertSee('Compteur personnel')
+            ->assertSee('40,5 %')->assertSee('0 FCFA / visite')
+            ->assertSeeTextInOrder(['Eau', 'Eau disponible', 'Fréquence', '2 fois par semaine', 'Précision', 'Prise en charge',
+                'Électricité', 'Courant disponible', 'Fréquence', 'Précision', 'Compteur personnel', 'Prise en charge'])
             ->assertSee('tel:'.$contacts['phone_3'])->assertSee('Contacter sur WhatsApp')
             ->assertDontSee($contacts['whatsapp']);
 
@@ -292,7 +297,8 @@ class CatalogTest extends TestCase
             ->assertSeeInOrder(['Caractéristiques', 'Ordinateur', 'Capacité de stockage', 'Non renseigné', 'Description'])
             ->assertSee('Marque de recette')->assertDontSee('Pointure')
             ->assertDontSee('id="listing-characteristics"', false)->assertDontSee('Détails de l’annonce')
-            ->assertDontSee('Voir les caractéristiques')->assertSee('Tout voir');
+            ->assertDontSee('Voir les caractéristiques')->assertSee('Tout voir')
+            ->assertSee('x-data="{ expanded: true }"', false);
         $filters = array_fill_keys($definitions->keys()->all(), '');
         $filters['type_produit'] = 'Ordinateur';
         $filters['marque'] = 'Marque de recette';
